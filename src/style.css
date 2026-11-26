@@ -582,3 +582,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
   .phrase-cats .indicator { display: none; }
   .phrase-cats button[aria-selected="true"] { background: hsl(var(--card)); box-shadow: var(--shadow-sm); }
 }
+
+/* Decorative overlays must never catch clicks or taps. */
+.composer::before, .card::before, .btn-primary::after, .lk::before { pointer-events: none; }
+.composer-inner { position: relative; z-index: 1; }
