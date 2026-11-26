@@ -85,7 +85,7 @@ export async function refreshSettings({ enableDevice } = {}) {
     downloadable: ["badge-warning", "Not downloaded", "Your browser supports Gemini Nano. Download it once (a few GB) to run Clarity on this device."],
     downloading: ["badge-warning", "Downloading", "Gemini Nano is downloading in the background."],
     unavailable: ["badge-muted", "Not available", "This device can't run Gemini Nano. Clarity uses cloud Gemini on masked text instead."],
-    unsupported: ["badge-muted", "Not supported here", "On-device AI needs desktop Chrome 139 or newer. On phones, Clarity uses cloud Gemini on masked text."],
+    unsupported: ["badge-muted", "Not supported here", "On-device AI needs a recent desktop Chrome. On phones, Clarity uses cloud Gemini on masked text."],
     checking: ["badge-muted", "Checking", ""],
   };
   const [cls, label, desc] = map[app.device] || map.unavailable;
@@ -93,8 +93,9 @@ export async function refreshSettings({ enableDevice } = {}) {
     ${app.device === "downloadable" && enableDevice ? `<button class="btn btn-primary btn-sm" type="button" id="setEnable">${icon("download")}Download</button>` : ""}</div>
     ${["unsupported", "downloadable"].includes(app.device) ? `<details class="disclosure"><summary>How to turn it on ${icon("chevron-down")}</summary>
       <ol style="font-size:13.5px;margin:10px 0 0;padding-left:20px;display:grid;gap:4px">
-        <li>Use desktop Chrome 139 or newer, with about 22 GB of free disk space.</li>
-        <li>Open <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, choose Enabled, and relaunch.</li>
+        <li>Update to the latest desktop Chrome (Windows, Mac, Linux or ChromeOS). Recent versions include on-device AI for websites.</li>
+        <li>Make sure you have about 22 GB of free disk space, and a graphics card with more than 4 GB of memory or 16 GB of RAM.</li>
+        <li>If it still says unsupported, open <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, choose Enabled, and relaunch.</li>
         <li>Come back here and press Download.</li>
       </ol></details>` : ""}`;
   $("#setEnable")?.addEventListener("click", () => enableDevice());

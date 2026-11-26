@@ -65,7 +65,10 @@ const REPORT = {
   GB: { name: "United Kingdom", steps: ["Forward scam texts to 7726. It's free.", "Forward scam emails to report@phishing.gov.uk.", "If you lost money, contact your bank and report it to Action Fraud."], link: "https://www.actionfraud.police.uk/" },
   CA: { name: "Canada", steps: ["Forward scam texts to 7726 (SPAM).", "Report it to the Canadian Anti-Fraud Centre."], link: "https://antifraudcentre-centreantifraude.ca/" },
   AU: { name: "Australia", steps: ["Report it to Scamwatch.", "If you shared bank details, call your bank immediately."], link: "https://www.scamwatch.gov.au/report-a-scam" },
-  GH: { name: "Ghana", steps: ["Call or text 292 to report it to the Cyber Security Authority.", "If you sent mobile money, call your network's fraud line right away."], link: "https://www.csa.gov.gh/" },
+  // Verified on csa.gov.gh/report, 2026-11-26: "Call: 292", "SMS: 292", WhatsApp 0501603111.
+  GH: { name: "Ghana", steps: ["Call or text 292, or WhatsApp 0501603111, to report it to the Cyber Security Authority (CERT-GH).", "If you sent mobile money, call your network's fraud line right away."], link: "https://www.csa.gov.gh/report" },
+  // Verified on ke-cirt.go.ke/report-an-incident, 2026-11-26: incident form with Fraud and Spam categories.
+  KE: { name: "Kenya", steps: ["Report it to the National KE-CIRT/CC using its incident form (choose Fraud or Spam). You can report anonymously.", "If you sent money by M-Pesa or bank, contact your provider immediately."], link: "https://ke-cirt.go.ke/report-an-incident/" },
   IE: { name: "Ireland", steps: ["Report it to your mobile network and to An Garda Síochána.", "If you shared bank details, call your bank immediately."], link: "https://www.garda.ie/" },
 };
 export function reportInfo() {
