@@ -2,7 +2,7 @@
 // background deadline reminders. Everything it stores stays on this device.
 importScripts("/idb.js");
 
-const CACHE = "clarity-v2";
+const CACHE = "clarity-v3";
 const SHELL = ["/", "/index.html", "/favicon.svg", "/icon-192.png", "/idb.js", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
@@ -49,7 +49,17 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Stale-while-revalidate for hashed assets and icons.
+  // Un-versioned files (idb.js, manifest, icons) change between releases: network first, cache when offline.
+  if (!url.pathname.startsWith("/assets/")) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone())); return res; })
+        .catch(() => caches.match(e.request)),
+    );
+    return;
+  }
+
+  // Hashed build files never change under the same name: cache first.
   e.respondWith(
     caches.match(e.request).then((hit) => {
       const net = fetch(e.request).then((res) => {

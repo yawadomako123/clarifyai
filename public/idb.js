@@ -4,13 +4,31 @@
   const DB = "clarity";
   const STORES = ["deadlines", "share", "packs", "tcache"];
   let dbp;
-  function open() {
-    dbp ??= new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB, 2);
+
+  // Opens the database and repairs it: whatever version a visitor's browser has
+  // (from an older Clarity), any missing store is added with a version bump.
+  function openAt(version) {
+    return new Promise((resolve, reject) => {
+      const req = version ? indexedDB.open(DB, version) : indexedDB.open(DB);
       req.onupgradeneeded = () => STORES.forEach((s) => req.result.objectStoreNames.contains(s) || req.result.createObjectStore(s));
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error("Clarity's storage is busy in another tab. Close other Clarity tabs and try again."));
     });
+  }
+  async function openRepaired() {
+    let db = await openAt();
+    if (STORES.every((s) => db.objectStoreNames.contains(s))) return db;
+    const next = db.version + 1;
+    db.close();
+    db = await openAt(next);
+    return db;
+  }
+  function open() {
+    dbp ??= openRepaired().then((db) => {
+      db.onversionchange = () => { db.close(); dbp = null; }; // let a newer tab upgrade
+      return db;
+    }).catch((e) => { dbp = null; throw e; });
     return dbp;
   }
   async function tx(store, mode, fn) {
