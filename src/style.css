@@ -618,3 +618,12 @@ dialog.onboard menu { display: flex; align-items: center; gap: 8px; flex-wrap: w
 #settingsLink.is-on { background: hsl(var(--muted)); }
 
 #setTheme button[aria-checked="true"] { background: hsl(var(--card)); box-shadow: var(--shadow-sm); color: hsl(var(--foreground)); }
+
+/* ---------- Ask thread ---------- */
+.ask-thread { display: grid; gap: 10px; max-height: 420px; overflow-y: auto; margin-bottom: 12px; }
+.ask-msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px; }
+.ask-msg.me { justify-self: end; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-bottom-right-radius: 6px; }
+.ask-msg.ai { justify-self: start; background: hsl(var(--muted) / .7); border: 1px solid hsl(var(--border)); border-bottom-left-radius: 6px; min-width: 200px; }
+.ask-msg.ai p { white-space: pre-wrap; }
+.ask-meta { margin-top: 8px; }
+@media (max-width: 560px) { .ask-msg { max-width: 92%; } }

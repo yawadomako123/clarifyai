@@ -382,3 +382,24 @@ export const translatePack = (phrases, target) =>
       "Return every number exactly once, with its translation and pronunciation.\n\n" +
       phrases.map((p, i) => `${i + 1}. ${p}`).join("\n"),
   });
+
+/** Follow-up questions about a message. Single-turn with the short history in the prompt, so it can run on-device too. */
+const ASK = Schema.object({
+  properties: {
+    answer: Schema.string({ description: "2 to 5 short sentences in plain language" }),
+    followUps: Schema.array({ description: "2 or 3 short questions the reader might ask next", items: Schema.string() }),
+  },
+});
+export const ask = (masked, history, question) =>
+  run({
+    label: "ask",
+    mode: InferenceMode.PREFER_ON_DEVICE,
+    schema: ASK,
+    prompt:
+      "You help someone understand a message they received (the content below). Answer their question in 2 to 5 short, " +
+      `plain sentences in ${readerLanguage()}. Base the answer on the content and on general knowledge; if you aren't sure, say so ` +
+      "and suggest who to ask. Never ask for personal details, and never tell them to click links or call numbers from a " +
+      "suspicious message. " + KEEP_PLACEHOLDERS +
+      (history.length ? "\n\nEarlier in this conversation:\n" + history.map((h) => `Q: ${h.q}\nA: ${h.a}`).join("\n") : "") +
+      `\n\nTheir question: "${String(question).replace(/"/g, "'")}"` + content(masked),
+  });

@@ -81,6 +81,7 @@ export function renderClarify(root) {
           <button role="tab" data-tab="steps" aria-selected="true">${icon("list")}Next steps</button>
           <button role="tab" data-tab="reply" aria-selected="false">${icon("send")}Reply</button>
           <button role="tab" data-tab="translate" aria-selected="false">${icon("languages")}Translate</button>
+          <button role="tab" data-tab="ask" aria-selected="false">${icon("chat")}Ask</button>
         </div>
       </div>
       <div id="panel-steps" class="panel"></div>
@@ -98,6 +99,16 @@ export function renderClarify(root) {
         </div>
         <div id="transOut" style="margin-top:16px"></div>
       </div>
+      <div id="panel-ask" class="panel" hidden>
+        <div id="askThread" class="ask-thread" aria-live="polite"></div>
+        <div id="askSuggest" class="samples" style="justify-content:flex-start;margin:0 0 12px"></div>
+        <form id="askForm" class="row" autocomplete="off">
+          <label for="askInput" class="sr-only">Ask a question about this message</label>
+          <input id="askInput" class="input" type="text" placeholder="Ask anything about this message" maxlength="300" />
+          <button class="btn btn-primary" type="submit" id="askGo">${icon("send")}Ask</button>
+        </form>
+        <p class="muted" style="font-size:12px;margin-top:8px">Your question is masked the same way as the message before any AI sees it.</p>
+      </div>
     </article>
   </section>
 
@@ -113,6 +124,7 @@ export function renderClarify(root) {
   wireTabs();
   wireReply();
   wireTranslate();
+  wireAsk();
   wireLedger();
 }
 
@@ -240,6 +252,7 @@ function showLoading() {
   $("#panel-steps").innerHTML = skeleton(3);
   $("#replyOut").innerHTML = "";
   $("#transOut").innerHTML = "";
+  resetAsk();
   selectTab("steps");
   [...results.children].forEach((c, i) => { c.classList.remove("reveal"); void c.offsetWidth; c.classList.add("reveal"); c.style.setProperty("--i", i); });
   results.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -433,7 +446,7 @@ function wireTabs() {
 function selectTab(name) {
   const tabs = $("#workTabs");
   $$("[data-tab]", tabs).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-  for (const t of ["steps", "reply", "translate"]) {
+  for (const t of ["steps", "reply", "translate", "ask"]) {
     const p = $(`#panel-${t}`);
     const show = t === name;
     if (show && p.hidden) { p.classList.remove("panel-enter"); void p.offsetWidth; p.classList.add("panel-enter"); }
@@ -504,7 +517,7 @@ function wireTranslate() {
 }
 
 // ---------- Ledger ----------
-const LABELS = { shield: "Privacy scan", ocr: "Read image", understand: "Understand", replies: "Draft replies", translate: "Translate", deep: "Go deeper", culture: "Cultural context", pack: "Offline pack" };
+const LABELS = { shield: "Privacy scan", ocr: "Read image", understand: "Understand", replies: "Draft replies", translate: "Translate", deep: "Go deeper", culture: "Cultural context", pack: "Offline pack", ask: "Ask" };
 function wireLedger() {
   ledger.subscribe((entries) => {
     const el = $("#ledger");
@@ -552,4 +565,62 @@ function showOfflineVerdict() {
     e.currentTarget.disabled = true;
     e.currentTarget.innerHTML = `${icon("check")}It will run when you reconnect`;
   };
+}
+
+// ---------- Ask: follow-up questions about the message ----------
+const STARTERS = ["Is this really from them?", "What happens if I ignore it?", "Can they really ask me for that?", "What should I say if they call?"];
+let askHistory = [];
+
+function resetAsk() {
+  askHistory = [];
+  const t = $("#askThread");
+  if (!t) return;
+  t.innerHTML = `<div class="empty" style="margin-bottom:12px">Ask follow-up questions about this message, like whether a charge is allowed or what happens if you ignore it.</div>`;
+  suggest(STARTERS);
+}
+
+function suggest(list) {
+  const box = $("#askSuggest");
+  box.innerHTML = (list || []).slice(0, 4).map((q) => `<button type="button" class="chip" data-ask="${esc(q)}">${icon("chat")}${esc(q)}</button>`).join("");
+  $$("[data-ask]", box).forEach((b) => (b.onclick = () => { $("#askInput").value = b.dataset.ask; $("#askForm").requestSubmit(); }));
+}
+
+function bubble(role, html) {
+  const t = $("#askThread");
+  t.querySelector(".empty")?.remove();
+  const el = document.createElement("div");
+  el.className = `ask-msg ${role} reveal`;
+  el.innerHTML = html;
+  t.append(el);
+  el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return el;
+}
+
+function wireAsk() {
+  resetAsk();
+  $("#askForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = $("#askInput");
+    const q = input.value.trim();
+    if (!q || !S.shield) { if (!S.shield) N.toast("Clarify a message first, then ask about it.", { type: "info" }); return; }
+    input.value = "";
+    const go = $("#askGo");
+    go.disabled = true;
+    bubble("me", esc(q));
+    const pending = bubble("ai", skeleton(2));
+    try {
+      const maskedQ = S.shield.maskPatterns(q);
+      const { data, source } = await AI.ask(S.masked, askHistory, maskedQ);
+      const r = S.shield.restore(data);
+      pending.innerHTML = `<p>${esc(r.answer || "")}</p><div class="ask-meta">${badge(source)}</div>`;
+      askHistory = [...askHistory, { q: maskedQ, a: data.answer || "" }].slice(-4);
+      suggest(r.followUps);
+    } catch (err) {
+      pending.innerHTML = "";
+      showError(pending, err);
+    } finally {
+      go.disabled = false;
+      input.focus();
+    }
+  });
 }
