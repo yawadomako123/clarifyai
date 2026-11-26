@@ -1,6 +1,15 @@
 # Clarity: understand anything you receive, privately
 
 **Live app:** https://clarity-ai-9b04c.web.app  (best in desktop Chrome; installable on Android and desktop)
+**Platforms:** Web (Chrome) and a Chrome extension, both built from the same code.
+
+| Scam check (dark) | Translator (light) |
+|---|---|
+| ![Clarity flags a fake delivery text: risk 94, manipulation heatmap, fake link explained](docs/screenshots/result-scam-dark.png) | ![Translator showing Japanese with pronunciation, phrasebook and offline packs](docs/screenshots/translator-light.png) |
+
+| Home (dark) | Home (light) | Phone |
+|---|---|---|
+| ![Clarity home in dark mode](docs/screenshots/hero-dark.png) | ![Clarity home in light mode](docs/screenshots/hero-light.png) | ![Clarity on a phone](docs/screenshots/phone-light.png) |
 
 Paste or snap any message, email, letter, bill or notice. Clarity tells you:
 
@@ -16,9 +25,31 @@ Then it **acts** on what it found:
 - **Report & warn:** for scams, report steps for your country (worked out from your time zone) and a ready-made "warn my family" message.
 - **Read aloud:** explanations and translations are read out with on-device speech, which also works offline.
 
+- **Ask:** follow-up questions about the message ("Can they really charge me that?"), with suggested next questions. Questions are masked like the message.
+
 ## Translator for travellers
 
-A dedicated Translator page: type, dictate, or photograph a sign or menu (read on-device when possible). It gives a pronunciation guide for non-Latin scripts, read-aloud, a travel phrasebook (basics, getting around, food, shopping, emergency), recent translations kept on the device, cloud "local tips" for etiquette, and **Show** mode, which displays the translation full screen in large type to hold up to someone.
+A dedicated Translator page: type, dictate, or photograph a sign or menu (read on-device when possible). It gives a pronunciation guide for non-Latin scripts, read-aloud, a travel phrasebook of 93 phrases in 8 categories, recent translations kept on the device, cloud "local tips" for etiquette, and **Show** mode, which displays the translation full screen in large type to hold up to someone.
+
+**Offline language packs:** while online, download a language once (the whole phrasebook with pronunciation, a few kilobytes, stored on the device). With no internet, type what you need ("where toilet") and Clarity finds the closest phrase in the pack instantly. Every translation you make is also saved for offline reuse. Pack phrases never need an AI request at all.
+
+## Offline mode
+
+Clarity tells you when you're offline and keeps going: the Message X-ray, Privacy Shield, Deadlines, read-aloud and offline language packs all work without a connection. With Gemini Nano on the device, the AI works offline too, because hybrid requests run on-device only. Anything that needs the cloud can be saved and runs automatically when you reconnect.
+
+## Chrome extension: "Clarify this"
+
+Select text on any page (Gmail, Outlook, WhatsApp Web), right-click, and choose **Clarify this**. A side panel shows the verdict, risk score, heatmap and link X-ray. Right-click a link and choose **Check this link with Clarity** to see where it really goes. It reuses the web app's modules, so it is the same hybrid Firebase AI Logic code. The Prompt API has been stable in Chrome extensions since Chrome 138, so Gemini Nano can run without any flag.
+
+```bash
+npm run build:extension      # builds extension/dist
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select `extension/dist`. The extension build uses an App Check **debug token** (allowed for the hackathon), so load it unpacked for demos and never publish that build.
+
+## Settings
+
+Theme, the language explanations come back in, the default translation language, on-device AI status with setup steps, notifications, offline pack management, a privacy summary, replaying the tour, and clearing all data on the device. First-time visitors get a short three-step tour.
 
 ## Design
 
