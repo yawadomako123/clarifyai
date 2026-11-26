@@ -1,0 +1,15 @@
+/* Side panel layout: narrow column, same design system as the web app. */
+body.ext { padding: 14px 14px 24px; font-size: 14px; }
+body.ext #app { display: grid; gap: 12px; }
+.ext-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ext-head .status .txt { display: inline; }
+.ext-input textarea { display: block; width: 100%; min-height: 110px; resize: vertical; border: 0; outline: 0; background: transparent; color: inherit; font: 14px/1.55 var(--font); padding: 14px 14px 4px; }
+.ext-input .composer-bar { padding: 6px 10px 10px; }
+body.ext .card-pad { padding: 14px; }
+body.ext .verdict { flex-direction: row; align-items: center; gap: 14px; }
+body.ext .gauge { width: 78px; height: 78px; }
+body.ext .gauge .num { font-size: 20px; }
+body.ext .verdict .v-label { font-size: 17px; }
+body.ext .xr-message { max-height: 200px; font-size: 13.5px; }
+.ext-foot { text-align: center; font-size: 12.5px; }
+.ext-foot a { display: inline-flex; align-items: center; gap: 6px; color: hsl(var(--primary)); text-decoration: none; }

@@ -28,3 +28,6 @@ dist-ssr
 .env.local
 .firebase/
 firebase-debug.log
+
+# Extension build output (contains a debug token)
+extension/dist/

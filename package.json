@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "deploy": "npm test && vite build && firebase deploy --only hosting",
     "test": "node --test \"test/**/*.test.js\"",
-    "build-preview": "vite build && vite preview --port 4173 --strictPort"
+    "build-preview": "vite build && vite preview --port 4173 --strictPort",
+    "build:extension": "vite build --config extension/vite.config.js --mode extension"
   },
   "devDependencies": {
     "firebase-tools": "^15.37.0",
