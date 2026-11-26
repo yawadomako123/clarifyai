@@ -254,6 +254,10 @@ export async function readImage(image, { allowCloud }) {
 /** The reader's language, so explanations come back in it whatever language the message is in. */
 const readerLanguage = () => {
   try {
+    const chosen = localStorage.getItem("clarity-reader-lang"); // set on the Settings page
+    if (chosen) return chosen;
+  } catch { /* private mode */ }
+  try {
     return new Intl.DisplayNames(["en"], { type: "language" }).of((navigator.language || "en").split("-")[0]) || "English";
   } catch {
     return "English";

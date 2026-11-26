@@ -8,6 +8,7 @@ import * as N from "./notify.js";
 import { renderClarify, useImage, setInput } from "./views/clarify.js";
 import { renderTranslator, onShowTranslator, onNetworkChange } from "./views/translator.js";
 import { renderDeadlines } from "./views/deadlines.js";
+import { renderSettings, refreshSettings } from "./views/settings.js";
 import { showOnboarding, hasOnboarded } from "./ui/onboarding.js";
 
 applyTheme();
@@ -16,6 +17,7 @@ const ROUTES = {
   "/": { el: "page-clarify", label: "Clarify", icon: "scan" },
   "/translate": { el: "page-translate", label: "Translator", icon: "languages" },
   "/deadlines": { el: "page-deadlines", label: "Deadlines", icon: "calendar-clock" },
+  "/settings": { el: "page-settings", label: "Settings", icon: "settings", hidden: true },
 };
 
 document.querySelector("#app").innerHTML = `
@@ -24,11 +26,12 @@ document.querySelector("#app").innerHTML = `
       <a class="logo" href="#/"><span class="logo-mark">${icon("scan")}</span>Clarity</a>
       <div class="nav-links" id="navLinks">
         <span class="nav-indicator"></span>
-        ${Object.entries(ROUTES).map(([path, r]) => `<a href="#${path}" data-path="${path}">${icon(r.icon, "size-4")}<span>${r.label}</span>${path === "/deadlines" ? `<span class="badge-count" id="dlCount" hidden></span>` : ""}</a>`).join("")}
+        ${Object.entries(ROUTES).filter(([, r]) => !r.hidden).map(([path, r]) => `<a href="#${path}" data-path="${path}">${icon(r.icon, "size-4")}<span>${r.label}</span>${path === "/deadlines" ? `<span class="badge-count" id="dlCount" hidden></span>` : ""}</a>`).join("")}
       </div>
       <div class="nav-right">
         <button id="installBtn" class="btn btn-outline btn-sm" type="button" hidden>${icon("download")}<span>Install</span></button>
         <button id="devicePill" class="status" type="button" aria-live="polite"><span class="dot"></span><span class="txt">Checking</span></button>
+        <a href="#/settings" class="btn btn-ghost btn-icon btn-sm" id="settingsLink" aria-label="Settings" title="Settings">${icon("settings")}</a>
         <details class="menu" id="themeMenu">
           <summary class="btn btn-ghost btn-icon btn-sm" aria-label="Theme" title="Theme">${icon("sun", "theme-ic-light")}${icon("moon", "theme-ic-dark")}</summary>
           <div class="menu-pop" role="menu">
@@ -47,6 +50,7 @@ document.querySelector("#app").innerHTML = `
       <div id="page-clarify"></div>
       <div id="page-translate" hidden></div>
       <div id="page-deadlines" hidden></div>
+      <div id="page-settings" hidden></div>
     </main>
     <footer class="foot">
       <span>${icon("shield-check", "size-4")}Firebase AI Logic hybrid inference with App Check</span>
@@ -62,6 +66,8 @@ document.head.append(style);
 renderClarify($("#page-clarify"));
 renderTranslator($("#page-translate"));
 renderDeadlines($("#page-deadlines"));
+const enableDevice = () => $("#devicePill").click();
+renderSettings($("#page-settings"), { enableDevice });
 initSpotlight();
 
 // ---------- Router ----------
@@ -75,8 +81,13 @@ function route() {
     el.hidden = !show;
   }
   $$("#navLinks a").forEach((a) => { if (a.dataset.path === current) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  requestAnimationFrame(() => moveIndicator($("#navLinks"), $(`#navLinks a[data-path="${current}"]`)));
+  const activeLink = $(`#navLinks a[data-path="${current}"]`);
+  $("#navLinks .nav-indicator").style.opacity = activeLink ? 1 : 0;
+  requestAnimationFrame(() => activeLink && moveIndicator($("#navLinks"), activeLink));
   if (current === "/translate") requestAnimationFrame(onShowTranslator);
+  if (current === "/settings") refreshSettings({ enableDevice });
+  $("#settingsLink").classList.toggle("is-on", current === "/settings");
+  if (current === "/settings") $("#settingsLink").setAttribute("aria-current", "page"); else $("#settingsLink").removeAttribute("aria-current");
   document.title = current === "/" ? "Clarity: understand anything, privately" : `${ROUTES[current].label} · Clarity`;
   window.scrollTo({ top: 0 });
 }
@@ -98,6 +109,7 @@ async function refreshDevice() {
   app.device = await AI.deviceStatus();
   AI.setDeviceReady(app.device === "available");
   renderPill();
+  refreshSettings({ enableDevice });
   renderOffline();
 }
 function renderPill(progress) {
