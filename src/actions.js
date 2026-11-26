@@ -74,4 +74,4 @@ export function reportInfo() {
 }
 
 export const warnFamilyText = (kind, reason) =>
-  `⚠️ Heads up: I got a ${kind || "message"} that Clarity flagged as a likely scam. ${reason || ""} If you get the same thing, don't click any links or pay anything.`.trim();
+  `Heads up: I got a ${kind || "message"} that Clarity flagged as a likely scam. ${reason || ""} If you get the same thing, don't click any links or pay anything.`.trim();

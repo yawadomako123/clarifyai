@@ -9,18 +9,26 @@ Paste or snap any message, email, letter, bill or notice. Clarity tells you:
 
 Then it **acts** on what it found:
 
-- **📅 Deadlines → calendar and reminders:** exact due dates go to Google Calendar, Outlook or an `.ics` file. You can also save them to an on-device deadline list with notification reminders the day before and on the day.
-- **✉️ Send the reply:** WhatsApp, SMS, email or the system share sheet in one tap.
-- **🚨 Report & warn:** for scams, report steps for your country (worked out from your time zone) and a ready-made "warn my family" message.
-- **🔊 Read aloud:** explanations and translations are read out with on-device speech, which also works offline.
+- **Deadlines → calendar and reminders:** exact due dates go to Google Calendar, Outlook or an `.ics` file. You can also save them to an on-device deadline list with notification reminders the day before and on the day.
+- **Send the reply:** WhatsApp, SMS, email or the system share sheet in one tap.
+- **Report & warn:** for scams, report steps for your country (worked out from your time zone) and a ready-made "warn my family" message.
+- **Read aloud:** explanations and translations are read out with on-device speech, which also works offline.
+
+## Translator for travellers
+
+A dedicated Translator page: type, dictate, or photograph a sign or menu (read on-device when possible). It gives a pronunciation guide for non-Latin scripts, read-aloud, a travel phrasebook (basics, getting around, food, shopping, emergency), recent translations kept on the device, cloud "local tips" for etiquette, and **Show** mode, which displays the translation full screen in large type to hold up to someone.
+
+## Design
+
+A shadcn-style design system written from scratch: light and dark themes (System, Light or Dark, saved per device, applied before first paint), Geist type, Lucide icons, a glass bento layout, an animated aurora background, pointer-following card spotlights, a shimmer primary button, an animated border on the composer, a counting risk gauge, sliding tab indicators and staggered reveals. All motion respects `prefers-reduced-motion`.
 
 ## The techy bits
 
-- **🔬 Message X-ray (no AI, instant, on-device):** a link analyser that shows where every link *really* goes. It catches brand impersonation (`usps-redeliver-help.com`), typosquats (`paypa1.com`, `arnazon.com`), look-alike Unicode letters and punycode (`pаypal.com` with a Cyrillic "а"), the `brand.com@evil.site` decoy, bare IP hosts, shorteners, risky domain endings and open redirects. It also detects **invisible characters**: zero-width and bidirectional-override tricks are found and removed before any AI sees the text. Its findings are passed to Gemini as verified evidence, and a dangerous link can never be marked "safe".
-- **🧬 Manipulation heatmap:** Gemini quotes the exact manipulative phrases (urgency, fear, fake authority, bait, secrecy, payment pressure, impersonation), and Clarity highlights them in the original message.
-- **📷 QR "quishing" scanner:** QR codes in photos are decoded on-device (jsQR, loaded only when needed), and the hidden link goes through the X-ray.
-- **📲 Installable app (PWA):** works offline, appears in the phone's **share sheet** (share a text or screenshot from any app straight into Clarity), and uses **Periodic Background Sync** to check deadlines and send notifications while Clarity is closed.
-- **📋 Ctrl+V a screenshot** straight into the page.
+- **Message X-ray (no AI, instant, on-device):** a link analyser that shows where every link *really* goes. It catches brand impersonation (`usps-redeliver-help.com`), typosquats (`paypa1.com`, `arnazon.com`), look-alike Unicode letters and punycode (`pаypal.com` with a Cyrillic "а"), the `brand.com@evil.site` decoy, bare IP hosts, shorteners, risky domain endings and open redirects. It also detects **invisible characters**: zero-width and bidirectional-override tricks are found and removed before any AI sees the text. Its findings are passed to Gemini as verified evidence, and a dangerous link can never be marked "safe".
+- **Manipulation heatmap:** Gemini quotes the exact manipulative phrases (urgency, fear, fake authority, bait, secrecy, payment pressure, impersonation), and Clarity highlights them in the original message.
+- **QR "quishing" scanner:** QR codes in photos are decoded on-device (jsQR, loaded only when needed), and the hidden link goes through the X-ray.
+- **Installable app (PWA):** works offline, appears in the phone's **share sheet** (share a text or screenshot from any app straight into Clarity), and uses **Periodic Background Sync** to check deadlines and send notifications while Clarity is closed.
+- **Ctrl+V a screenshot** straight into the page.
 
 Clarity is built on **Firebase AI Logic hybrid inference**. It runs on **Gemini Nano in Chrome** when it can, and uses **Gemini in the cloud** when it needs to. Your personal details never leave the device.
 

@@ -1,38 +1,36 @@
 // Toasts (in-app pop-ups), system notifications, and on-device deadline reminders.
+import { icon } from "./ui/icons.js";
 const db = () => self.clarityDB;
 
 // ---------- Toasts ----------
 let host;
+const TOAST_ICON = { success: "success", error: "danger", warn: "warning", info: "info", remind: "bell-ring" };
 export function toast(message, { type = "info", action, timeout = 4500 } = {}) {
-  host ??= Object.assign(document.body.appendChild(document.createElement("div")), { className: "toasts", role: "status" });
+  host ??= Object.assign(document.body.appendChild(document.createElement("div")), { className: "toasts" });
+  host.setAttribute("role", "status");
   host.setAttribute("aria-live", "polite");
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  const icon = { success: "✓", error: "!", warn: "⚠", info: "ℹ", remind: "⏰" }[type] || "ℹ";
-  el.innerHTML = `<span class="t-icon" aria-hidden="true">${icon}</span><span class="t-msg"></span>`;
+  el.innerHTML = `${icon(TOAST_ICON[type] || "info")}<span class="t-msg"></span>`;
   el.querySelector(".t-msg").textContent = message;
   if (action) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = action.label;
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "t-act", textContent: action.label });
     b.onclick = () => { action.fn(); dismiss(); };
     el.append(b);
   }
-  const x = document.createElement("button");
-  x.type = "button";
-  x.className = "t-x";
+  const x = Object.assign(document.createElement("button"), { type: "button", className: "t-x", innerHTML: icon("x", "size-4") });
   x.setAttribute("aria-label", "Dismiss");
-  x.textContent = "×";
   x.onclick = () => dismiss();
   el.append(x);
   host.append(el);
+  while (host.children.length > 4) host.firstElementChild.remove();
   requestAnimationFrame(() => el.classList.add("in"));
-  let timer = timeout ? setTimeout(() => dismiss(), timeout) : null;
+  let timer = timeout ? setTimeout(dismiss, timeout) : null;
   el.onmouseenter = () => clearTimeout(timer);
-  el.onmouseleave = () => { if (timeout) timer = setTimeout(() => dismiss(), 2000); };
+  el.onmouseleave = () => { if (timeout) timer = setTimeout(dismiss, 2000); };
   function dismiss() {
     el.classList.remove("in");
-    setTimeout(() => el.remove(), 250);
+    setTimeout(() => el.remove(), 300);
   }
   return dismiss;
 }

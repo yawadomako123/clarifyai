@@ -2,19 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Clarity: paste, snap or share anything you received. See if it's safe, what it means, how to reply and what's due, privately with on-device AI." />
+    <meta name="theme-color" content="#0a0a0c" />
+    <title>Clarity: understand anything, privately</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <script src="/idb.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Clarity: paste or snap anything you received. Find out what it means, whether it's safe, how to reply, or read it in your language, privately with on-device AI." />
-    <meta name="theme-color" content="#0f766e" />
-    <title>Clarity: understand anything, privately</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      // Apply the saved theme before first paint (no flash).
+      (function () {
+        var p = "system";
+        try { p = localStorage.getItem("clarity-theme") || "system"; } catch (e) {}
+        var dark = p === "dark" || (p === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <script src="/idb.js"></script>
   </head>
   <body>
+    <div class="bg" aria-hidden="true"><div class="grid"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
