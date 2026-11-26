@@ -8,6 +8,7 @@ import * as N from "./notify.js";
 import { renderClarify, useImage, setInput } from "./views/clarify.js";
 import { renderTranslator, onShowTranslator, onNetworkChange } from "./views/translator.js";
 import { renderDeadlines } from "./views/deadlines.js";
+import { showOnboarding, hasOnboarded } from "./ui/onboarding.js";
 
 applyTheme();
 
@@ -128,7 +129,12 @@ pill.addEventListener("click", async () => {
   }
   refreshDevice();
 });
-refreshDevice();
+refreshDevice().then(() => {
+  // First visit: a short tour (not when opened from a share or a notification).
+  if (!hasOnboarded() && !new URLSearchParams(location.search).size) {
+    showOnboarding({ device: app.device === "downloadable" ? () => pill.click() : null });
+  }
+});
 
 // ---------- Offline mode ----------
 function renderOffline() {

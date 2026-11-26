@@ -591,3 +591,20 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 .offline-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 16px; font-size: 13px; text-align: center;
   background: hsl(var(--warning) / .14); color: hsl(var(--warning)); border-top: 1px solid hsl(var(--warning) / .25); animation: reveal .35s both; }
 .offline-bar strong { font-weight: 600; }
+
+/* ---------- Onboarding tour ---------- */
+dialog.onboard { padding: 0; width: min(480px, calc(100vw - 32px)); max-width: none; overflow: hidden; }
+.ob-art { height: 150px; display: grid; place-items: center; position: relative; overflow: hidden;
+  background: radial-gradient(120% 120% at 20% 0%, hsl(var(--glow-a) / .55), transparent 60%), radial-gradient(120% 120% at 100% 100%, hsl(var(--glow-b) / .5), transparent 55%), hsl(var(--muted)); }
+.ob-icon { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent))); box-shadow: 0 16px 40px -12px hsl(var(--primary) / .8); animation: pop .5s cubic-bezier(.2,1.3,.4,1) both; }
+.ob-icon .icon { width: 34px; height: 34px; }
+.ob-body { padding: 20px 22px 18px; }
+.ob-body h3 { font-size: 20px; letter-spacing: -.02em; margin: 10px 0 8px; }
+.ob-body p { color: hsl(var(--muted-foreground)); font-size: 14.5px; }
+.ob-points { margin-top: 14px; }
+.ob-points li .icon { color: hsl(var(--primary)); }
+.ob-dots { display: flex; gap: 6px; }
+.ob-dots span { width: 6px; height: 6px; border-radius: 99px; background: hsl(var(--border)); transition: width .3s, background .3s; }
+.ob-dots span.on { width: 20px; background: hsl(var(--primary)); }
+dialog.onboard menu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
