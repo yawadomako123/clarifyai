@@ -1,5 +1,7 @@
 # Clarity: understand anything you receive, privately
 
+**Live app:** https://clarity-ai-9b04c.web.app  (best in desktop Chrome; installable on Android and desktop)
+
 Paste or snap any message, email, letter, bill or notice. Clarity tells you:
 
 - **Is it safe?** A safe / be careful / likely scam verdict, with the reason.

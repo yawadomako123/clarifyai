@@ -1,5 +1,8 @@
 # Hackathon submission draft
 
+**Live app:** https://clarity-ai-9b04c.web.app
+**Repo:** https://github.com/yawadomako123/clarifyai
+
 **Platform:** Web (Chrome), with Gemini Nano via Firebase AI Logic hybrid inference
 
 ## Description

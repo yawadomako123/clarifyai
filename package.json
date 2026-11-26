@@ -12,6 +12,7 @@
     "build-preview": "vite build && vite preview --port 4173 --strictPort"
   },
   "devDependencies": {
+    "firebase-tools": "^15.37.0",
     "vite": "^8.4.0"
   },
   "dependencies": {
