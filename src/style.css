@@ -503,3 +503,82 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* =====================================================================
+   Responsive refinements (audit at 320 / 375 / 768 / 1024 / 1280 / 1536)
+   ===================================================================== */
+[hidden] { display: none !important; } /* never let a display rule un-hide an element */
+
+/* Grid tracks may shrink below their content (long option text, long words). */
+.tr-langs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.tr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.select { min-width: 0; text-overflow: ellipsis; }
+
+/* Card heads: icon and title stay on one line; badges wrap underneath. */
+.card-head > div:not(.tabs) { flex: 1 1 180px; min-width: 0; }
+.card-head > h2, .card-head > h3 { min-width: 0; }
+
+/* Segmented tabs never wrap their labels; long sets scroll sideways. */
+.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { white-space: nowrap; flex: none; }
+
+/* Side-by-side page grids stack on tablets and phones. */
+@media (max-width: 860px) {
+  .dl-grid > * { grid-column: span 12 !important; }
+}
+
+@media (max-width: 760px) {
+  .tr-grid { grid-template-columns: minmax(0, 1fr); }
+  .tr-pane { min-height: 200px; }
+  .tr-pane textarea, .tr-out { font-size: 18px; }
+}
+
+@media (max-width: 560px) {
+  .hero { padding: 28px 0 20px; }
+  .eyebrow { height: auto; min-height: 30px; padding: 4px 12px 4px 4px; border-radius: 16px; flex-wrap: wrap; justify-content: center; max-width: 100%; font-size: 12px; line-height: 1.35; }
+  .eyebrow .pill { white-space: nowrap; }
+  .composer kbd { display: none; }
+  .composer textarea { min-height: 130px; padding: 14px 14px 6px; }
+  .composer-bar { padding: 8px 10px 10px; }
+  .composer-bar #go { flex: 1 1 100%; height: 44px; }
+  .card-pad { padding: 16px; }
+  .results { gap: 12px; margin-top: 24px; }
+  #workTabs { display: flex; width: 100%; }
+  #workTabs button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+  .btn-xs { --h: 32px; }
+  .switch { width: 44px; height: 26px; }
+  .switch::after { width: 20px; height: 20px; }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .setting > div { min-width: 0; }
+  .gauge { width: 96px; height: 96px; }
+  .gauge .num { font-size: 24px; }
+  .verdict .v-label { font-size: 20px; }
+  .stat .n { font-size: 34px; }
+  .toasts { left: 16px; right: 16px; bottom: 16px; width: auto; }
+  .page-head { padding: 28px 0 16px; }
+  .dl-item { padding: 12px; gap: 10px; }
+  .showcard { padding: 20px; }
+  .foot { flex-direction: column; }
+}
+
+/* Very small phones (320 to 400 px): drop decorative icons from crowded rows. */
+@media (max-width: 400px) {
+  .nav-inner { padding: 8px 12px; }
+  .nav-links a { padding: 6px 4px; gap: 5px; font-size: 13px; }
+  .nav-links a .icon { display: none; }
+  #installBtn span { display: none; }
+  #installBtn { width: var(--h); padding: 0; }
+  #workTabs button .icon, .phrase-cats button .icon { display: none; }
+  .shell { padding: 0 12px 40px; }
+  .hero h1 { font-size: 32px; }
+  .samples .chip { height: 32px; }
+  .tr-langs { gap: 6px; }
+  .reply .send .btn { flex: 1 1 auto; }
+}
+@media (max-width: 560px) {
+  /* Phrase categories wrap so every category is visible without sideways scrolling. */
+  .phrase-cats { display: flex; flex-wrap: wrap; overflow: visible; }
+  .phrase-cats .indicator { display: none; }
+  .phrase-cats button[aria-selected="true"] { background: hsl(var(--card)); box-shadow: var(--shadow-sm); }
+}
