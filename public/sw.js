@@ -1,9 +1,9 @@
 // Clarity service worker: offline app shell, the share target, and
 // background deadline reminders. Everything it stores stays on this device.
-importScripts("/idb.js");
+importScripts("/idb.js?v=3");
 
-const CACHE = "clarity-v3";
-const SHELL = ["/", "/index.html", "/favicon.svg", "/icon-192.png", "/idb.js", "/manifest.webmanifest"];
+const CACHE = "clarity-v4";
+const SHELL = ["/", "/index.html", "/favicon.svg", "/icon-192.png", "/idb.js?v=3", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") {
     // Network first for the page, cached copy when offline.
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-cache" })
         .then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; })
         .catch(() => caches.match("/")),
     );
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (e) => {
   // Un-versioned files (idb.js, manifest, icons) change between releases: network first, cache when offline.
   if (!url.pathname.startsWith("/assets/")) {
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-cache" }) // revalidate: never trust the browser's HTTP cache here
         .then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone())); return res; })
         .catch(() => caches.match(e.request)),
     );
