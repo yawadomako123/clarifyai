@@ -8,13 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "npm test && vite build && firebase deploy --only hosting",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "build-preview": "vite build && vite preview --port 4173 --strictPort"
   },
   "devDependencies": {
     "vite": "^8.4.0"
   },
   "dependencies": {
-    "firebase": "^13.4.0"
+    "firebase": "^13.4.0",
+    "jsqr": "^1.4.0"
   },
   "description": "Clarity: understand anything you receive, privately. Firebase AI Logic hybrid (Gemini Nano on-device + Gemini cloud).",
   "license": "MIT"

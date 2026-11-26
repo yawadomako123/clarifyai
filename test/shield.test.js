@@ -21,6 +21,11 @@ test("masks contact details and financial numbers", () => {
   );
 });
 
+test("masks international phone formats", () => {
+  const { out } = mask("From +44 7700 900123, +233 24 123 4567, 0244-123-456 and (020) 7946 0958.");
+  assert.deepEqual(leaks(out, ["7700", "900123", "123 4567", "0244", "7946"]), []);
+});
+
 test("masks IDs, account numbers and street addresses", () => {
   const { out } = mask("Member ID: XGH448812093, ref 448120937, lives at 22 Elm Street, Apt 4B.");
   assert.deepEqual(leaks(out, ["XGH448812093", "448120937", "22 Elm Street", "Apt 4B"]), []);

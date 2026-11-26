@@ -32,7 +32,7 @@ If you disagree with this decision you may file an appeal within 180 days of thi
     label: "School note (Spanish)",
     text: `Estimados padres:
 
-El viernes 14 no habrá clases por la jornada de capacitación docente. El lunes 17 se realizará la excursión al Museo de Ciencias; es obligatorio entregar la autorización firmada y 5 euros antes del miércoles.
+Este viernes no habrá clases por la jornada de capacitación docente. El próximo lunes se realizará la excursión al Museo de Ciencias; es obligatorio entregar la autorización firmada y 5 euros antes del miércoles.
 
 Atentamente,
 Lucía Fernández, tutora de 3ºB`,

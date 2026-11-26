@@ -10,7 +10,7 @@ const PATTERNS = [
   { type: "SSN", re: /\b\d{3}-\d{2}-\d{4}\b/g },
   {
     type: "PHONE",
-    re: /(?<![\w$£€.,])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?\b/g,
+    re: /(?<![\w$£€.,])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,5}[\s.-]\d{3,6}(?:[\s.-]\d{2,4})?\b/g,
     check: (m) => m.replace(/\D/g, "").length >= 9,
   },
   // Member / policy / reference IDs: 8+ chars mixing letters with at least 4 digits.
