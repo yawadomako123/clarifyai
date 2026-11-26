@@ -5,7 +5,7 @@ import { speak } from "../ui/speech.js";
 import { app, LANGS, guessLang } from "../state.js";
 import { Shield } from "../shield.js";
 import { ledger } from "../ledger.js";
-import { xray } from "../xray.js";
+import { xray, xrayNotes } from "../xray.js";
 import { highlight } from "../highlight.js";
 import * as AI from "../ai.js";
 import * as N from "../notify.js";
@@ -208,10 +208,7 @@ async function clarify() {
 
     // 4) Understand (hybrid), with the X-ray's facts as evidence
     setBusy(true, "Thinking");
-    const notes = [
-      ...S.xr.links.flatMap((l) => l.findings.filter((f) => f.level !== "low").map((f) => `Link ${l.raw}: ${f.text}`)),
-      ...S.xr.invisible.map((f) => f.text),
-    ];
+    const notes = xrayNotes(S.xr);
     const { data, source } = await AI.understand(masked, notes);
     S.understood = shield.restore(data);
     renderVerdict(S.understood, source);

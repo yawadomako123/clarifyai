@@ -63,3 +63,45 @@ test("full xray of a clean message is low risk", () => {
   assert.equal(r.risk, "low");
   assert.equal(r.links.length, 1);
 });
+
+// ---------- False alarms on genuine messages (regression) ----------
+import { xrayNotes } from "../src/xray.js";
+
+const GENUINE = {
+  "news link about a brand": "Did you see this? https://www.bbc.co.uk/news/business/apple-results-q4",
+  "restaurant whose name starts with a brand": "Dinner Friday? Menu: https://www.applebees.com/en/menu",
+  "resort whose name starts with a brand": "Booking confirmed: https://www.steamboat.com/plan-your-trip",
+  "other brand-prefixed names": "https://citizen.com https://metallica.com https://apply.com https://googly.com",
+  "real shop on a .shop domain": "Your beans ship tomorrow. Questions? https://kofiscoffee.shop/help",
+  "real tracking link": "Track at https://tools.usps.com/go/TrackConfirmAction?tLabels=9400111899223197428490",
+  "soft hyphen from a copied email": "Dear parents,­ the school trip is on Monday.",
+  "family emoji and WhatsApp direction marks": "‎Mum: Coming Sunday? \u{1F468}‍\u{1F469}‍\u{1F467}‎",
+  "right-to-left language text": "‏مرحبا‏ see you at 5",
+  "Russian text without Latin letters": "Привет, как дела?",
+};
+for (const [name, text] of Object.entries(GENUINE)) {
+  test(`no false alarm: ${name}`, () => {
+    const r = xray(text);
+    assert.equal(r.risk, "low", JSON.stringify([...r.invisible, ...r.links.flatMap((l) => l.findings)]));
+  });
+}
+
+test("still catches brands glued to bait words and brand names in phishing paths", () => {
+  assert.equal(risk("https://paypalsecure.com/x"), "high");
+  assert.equal(risk("https://appleid-verify.net"), "high");
+  assert.equal(risk("https://evil.example/paypal/login"), "medium");
+  assert.equal(risk("https://paypl.com"), "high");
+});
+
+test("zero-width characters hidden inside a word are still caught", () => {
+  assert.equal(findInvisible("Log in to pay​pal now").findings.length, 1);
+});
+
+test("X-ray notes give the AI reassurance as well as warnings", () => {
+  const ok = xrayNotes(xray("Track it at https://www.amazon.com/orders"));
+  assert.ok(ok.some((n) => /no signs of a fake site: amazon\.com/.test(n)));
+  assert.ok(ok.some((n) => /No hidden characters/.test(n)));
+  const bad = xrayNotes(xray("Pay at https://usps-redeliver-help.com/track"));
+  assert.ok(bad.some((n) => /Pretends to be USPS/.test(n)));
+  assert.ok(xrayNotes(xray("See you at 5")).includes("The message contains no links."));
+});

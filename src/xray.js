@@ -76,8 +76,13 @@ const BRANDS = {
   mtn: ["mtn.com", "mtn.com.gh", "mtn.ng"], vodafone: ["vodafone.com", "vodafone.co.uk"],
 };
 const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy", "t.ly", "tiny.cc", "s.id", "v.gd", "lnkd.in", "qrco.de", "bl.ink"]);
-const RISKY_TLDS = new Set(["top", "xyz", "icu", "click", "link", "live", "shop", "online", "site", "buzz", "rest", "cfd", "sbs", "monster", "zip", "mov", "cyou", "quest", "bond", "lol", "vip", "support", "info", "win", "loan", "work"]);
+// Only endings that are overwhelmingly used for abuse. Common business endings
+// (.shop, .online, .info, .live, .site, .store) are used by plenty of real shops.
+const RISKY_TLDS = new Set(["top", "xyz", "icu", "click", "buzz", "rest", "cfd", "sbs", "monster", "zip", "mov", "cyou", "quest", "bond", "loan", "win"]);
 const BAIT_WORDS = ["login", "log-in", "signin", "verify", "verification", "secure", "security", "account", "update", "unlock", "wallet", "support", "redeliver", "redelivery", "refund", "billing", "confirm", "suspend", "claim", "reward", "prize", "track", "tracking", "parcel", "delivery", "payment", "pay"];
+
+// Words scammers glue onto a brand name: paypalsecure, appleid, netflixhelp.
+const GLUE_WORDS = [...BAIT_WORDS, "id", "help", "service", "services", "center", "centre", "team", "alert", "alerts", "notice", "care", "online", "web", "app", "member", "members", "auth"];
 
 const DEHOMOGLYPH = (s) => s.replace(/rn/g, "m").replace(/vv/g, "w").replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s").replace(/\$/g, "s");
 
@@ -141,15 +146,29 @@ export function analyzeLink(raw) {
     add("medium", "Shortened link: it hides where it really goes. Don't open it unless you trust the sender.");
   }
 
-  // Brand impersonation: a brand name appears but the real domain isn't the brand's.
-  const tokens = (skeleton(unicodeHost) + " " + decodeURIComponent(url.pathname)).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  // Brand impersonation. A brand counts only when it appears in the DOMAIN NAME
+  // (not the page path: news.example/apple-results is fine) and either as a whole
+  // word (usps-redeliver.com) or glued to a bait word (paypalsecure.com). Words that
+  // merely start with a brand (applebees, steamboat, citizen, metallica) are fine.
+  const hostTokens = skeleton(unicodeHost).toLowerCase().replace(/\.[^.]+$/, "").split(/[^a-z0-9]+/).filter(Boolean);
+  const glued = (t, brand) => t.startsWith(brand) && (GLUE_WORDS.some((w) => t.slice(brand.length) === w || t.slice(brand.length).startsWith(w)) || /^\d+$/.test(t.slice(brand.length)));
+  const pathWords = decodeURIComponent(url.pathname).toLowerCase().split(/[^a-z0-9]+/);
   for (const [brand, official] of Object.entries(BRANDS)) {
     const isOfficial = official.some((d) => real === d || asciiHost.endsWith("." + d) || asciiHost === d);
     if (isOfficial) continue;
-    const mentions = tokens.some((t) => t === brand || (brand.length >= 4 && t.startsWith(brand) && t.length - brand.length <= 12));
-    const typo = !mentions && realLabel.length >= 4 && (DEHOMOGLYPH(realLabel) === brand || (brand.length >= 5 && lev(realLabel, brand) === 1));
-    if (mentions || typo) {
+    const inHost = hostTokens.some((t) => t === brand || (brand.length >= 4 && glued(t, brand)));
+    // Typosquats: look-alike swaps (paypa1, arnazon, g00gle) or one missing/extra letter (paypl, gooogle).
+    const typo = !inHost && realLabel.length >= 4 && realLabel !== brand && (
+      DEHOMOGLYPH(realLabel) === brand ||
+      (brand.length >= 5 && Math.abs(realLabel.length - brand.length) === 1 && lev(realLabel, brand) === 1)
+    );
+    if (inHost || typo) {
       add("high", `Pretends to be ${brand.toUpperCase()}: the real website is ${real}, not ${official[0]}.`);
+      break;
+    }
+    // A brand in the path of an unknown site only matters next to login/payment words (evil.top/paypal/login).
+    if (pathWords.includes(brand) && pathWords.some((w) => ["login", "signin", "verify", "account", "secure", "billing", "payment", "update"].includes(w))) {
+      add("medium", `Uses ${brand.toUpperCase()}'s name in the address, but the real website is ${real}.`);
       break;
     }
   }
@@ -158,7 +177,9 @@ export function analyzeLink(raw) {
   if (RISKY_TLDS.has(tld)) add("medium", `Ends in ".${tld}", an ending scammers use a lot because it's cheap and anonymous.`);
   const hostWords = asciiHost.split(/[.-]/);
   const bait = BAIT_WORDS.filter((w) => hostWords.includes(w));
-  if (bait.length && !knownGood && !findings.some((f) => f.level === "high")) add("medium", `Uses bait words in the address (${bait.slice(0, 3).join(", ")}) to look official.`);
+  if (!knownGood && !findings.some((f) => f.level === "high")) {
+    if (bait.length >= 2 || (bait.length && findings.length)) add("medium", `Uses bait words in the address (${bait.slice(0, 3).join(", ")}) to look official.`);
+  }
   const sub = asciiHost.split(".").length - real.split(".").length;
   if (sub >= 3) add("medium", "Has an unusually long chain of sub-addresses, often used to bury the real domain.");
   const nested = [...url.searchParams.values()].find((v) => /^https?:\/\//i.test(v) || /^https?%3A/i.test(v));
@@ -174,25 +195,32 @@ export function analyzeLink(raw) {
 }
 
 // ---------- Invisible tricks ----------
-const ZERO_WIDTH = /[​-‍⁠﻿­]/g;
-const BIDI = /[‪-‮⁦-⁩‎‏]/g;
+// Everyday text is full of harmless invisible characters: soft hyphens in copied
+// emails, emoji joiners (family emoji), and left-to-right marks that WhatsApp and
+// right-to-left languages add. Only flag the actual tricks:
+//  - zero-width spaces hidden INSIDE a word (to split "pay pal" past spam filters)
+//  - bidi override/embedding characters (U+202A to U+202E), which can reverse how a
+//    link or file name is displayed ("invoice[U+202E]fdp.exe" shows as "invoiceexe.pdf")
+const STRIP = /[\u200B-\u200F\u2060\uFEFF\u00AD\u202A-\u202E\u2066-\u2069]/g;
+const HIDDEN_IN_WORD = /[\p{L}\p{N}][\u200B\u200C\u2060\uFEFF]+[\p{L}\p{N}]/gu;
+const OVERRIDE = /[\u202A-\u202E]/g;
 
 /** Find characters people can't see, and words that mix alphabets to look familiar. */
 export function findInvisible(text) {
   const s = String(text);
   const findings = [];
-  const zw = s.match(ZERO_WIDTH)?.length || 0;
-  const bidi = s.match(BIDI)?.length || 0;
-  if (zw) findings.push({ level: "high", text: `${zw} invisible character${zw > 1 ? "s" : ""} hidden in the text. Scammers use these to slip past spam filters.` });
-  if (bidi) findings.push({ level: "high", text: `${bidi} hidden direction-reversing character${bidi > 1 ? "s" : ""}. These can make text, like a file name or link, display differently from what it really is.` });
+  const hidden = s.match(HIDDEN_IN_WORD)?.length || 0;
+  const overrides = s.match(OVERRIDE)?.length || 0;
+  if (hidden) findings.push({ level: "high", text: `${hidden} invisible character${hidden > 1 ? "s" : ""} hidden inside words. Scammers use these to slip past spam filters.` });
+  if (overrides) findings.push({ level: "high", text: `${overrides} hidden direction-reversing character${overrides > 1 ? "s" : ""}. These can make a link or file name display differently from what it really is.` });
   const mixed = new Set();
-  for (const w of s.replace(ZERO_WIDTH, "").match(/[\p{L}\p{N}]+/gu) || []) {
-    if (/[A-Za-z]/.test(w) && hasConfusable(w)) mixed.add(w);
+  for (const w of s.replace(STRIP, "").match(/[\p{L}\p{N}]+/gu) || []) {
+    if (w.length >= 3 && /[A-Za-z]/.test(w) && hasConfusable(w)) mixed.add(w);
   }
   for (const w of mixed) {
     findings.push({ level: "high", text: `"${w}" mixes alphabets: it reads as "${skeleton(w)}", but some letters are foreign look-alikes.` });
   }
-  return { findings, cleaned: s.replace(ZERO_WIDTH, "").replace(BIDI, "") };
+  return { findings, cleaned: s.replace(STRIP, "") };
 }
 
 /** Full X-ray of a message. */
@@ -202,4 +230,19 @@ export function xray(text) {
   const risk = [...invisible.findings, ...links.flatMap((l) => l.findings)].some((f) => f.level === "high") ? "high"
     : links.some((l) => l.risk === "medium") ? "medium" : "low";
   return { links, invisible: invisible.findings, cleaned: invisible.cleaned, risk };
+}
+
+/** Plain-language facts from the X-ray for the AI to weigh: warnings AND reassurance. */
+export function xrayNotes(xr) {
+  const notes = [];
+  for (const l of xr.links) {
+    const warn = l.findings.filter((f) => f.level !== "low");
+    if (warn.length) notes.push(...warn.map((f) => `Link ${l.raw}: ${f.text}`));
+  }
+  const clean = xr.links.filter((l) => !l.findings.some((f) => f.level !== "low"));
+  if (clean.length) notes.push(`${clean.length === xr.links.length ? "All links" : "These links"} were checked and show no signs of a fake site: ${[...new Set(clean.map((l) => l.real))].join(", ")}.`);
+  if (!xr.links.length) notes.push("The message contains no links.");
+  notes.push(...xr.invisible.map((f) => f.text));
+  if (!xr.invisible.length) notes.push("No hidden characters or look-alike letters were found.");
+  return notes;
 }
