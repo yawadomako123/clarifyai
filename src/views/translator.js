@@ -2,19 +2,14 @@
 import { $, $$, esc, icon, skeleton, store, moveIndicator } from "../ui/core.js";
 import { loadImage, askCloudConsent } from "../ui/image.js";
 import { speak, dictate, canDictate } from "../ui/speech.js";
-import { app, LANGS, guessLang } from "../state.js";
+import { app, LANGS, guessLang, whenOnline } from "../state.js";
+import { PHRASES, ALL_PHRASES } from "../phrasebook.js";
+import * as Off from "../offline.js";
 import { Shield } from "../shield.js";
 import * as AI from "../ai.js";
 import * as N from "../notify.js";
 import { badge, showError } from "./clarify.js";
 
-const PHRASES = {
-  Basics: ["Hello, nice to meet you", "Thank you very much", "Sorry, I don't speak the language", "Could you speak more slowly, please?", "Yes, please", "No, thank you"],
-  "Getting around": ["Where is the train station?", "How do I get to this address?", "Please take me to the airport", "How much is a ticket?", "Is this the right bus for the city centre?", "Where is the nearest pharmacy?"],
-  Food: ["A table for two, please", "Can I see the menu?", "I'm allergic to nuts", "I don't eat meat", "What do you recommend?", "Could we have the bill, please?"],
-  Shopping: ["How much does this cost?", "Do you accept cards?", "Can I try this on?", "That's too expensive", "I'm just looking, thanks"],
-  Emergency: ["I need help", "Please call an ambulance", "I've lost my passport", "Where is the police station?", "I need a doctor", "Call the police"],
-};
 
 const T = { stopDictation: null, last: null, cat: "Basics", busy: false };
 const RECENT_KEY = "clarity-recent-translations";
@@ -78,16 +73,24 @@ export function renderTranslator(root) {
       </div>
       <div class="phrases" id="phrases"></div>
     </div>
-    <div class="card card-pad reveal" style="--i:5;grid-column:span 4">
-      <div class="card-head"><span class="icon-tile">${icon("history")}</span><h2>Recent</h2><span class="spacer"></span>
-        <button id="trClearRecent" class="btn btn-ghost btn-xs" type="button">Clear</button></div>
-      <div class="recent" id="recent"></div>
-    </div>
+    <aside style="grid-column:span 4;display:grid;gap:16px;align-content:start;min-width:0">
+      <div class="card card-pad reveal" style="--i:5">
+        <div class="card-head"><span class="icon-tile">${icon("download")}</span><div><h2>Offline packs</h2><p class="muted" style="font-size:12.5px">Translate travel phrases with no internet.</p></div></div>
+        <div id="packCurrent"></div>
+        <div id="packList" class="samples" style="justify-content:flex-start;margin-top:12px"></div>
+      </div>
+      <div class="card card-pad reveal" style="--i:6">
+        <div class="card-head"><span class="icon-tile">${icon("history")}</span><h2>Recent</h2><span class="spacer"></span>
+          <button id="trClearRecent" class="btn btn-ghost btn-xs" type="button">Clear</button></div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </aside>
   </section>`;
 
   wire();
   renderPhrases();
   renderRecent();
+  renderPacks();
 }
 
 function wire() {
@@ -95,7 +98,7 @@ function wire() {
   const src = $("#trSource");
   const tgt = $("#trTarget");
   src.onchange = () => store.set("clarity-tr-source", src.value);
-  tgt.onchange = () => { store.set("clarity-tr-target", tgt.value); if (input.value.trim()) translateNow(); };
+  tgt.onchange = () => { store.set("clarity-tr-target", tgt.value); renderPacks(); if (input.value.trim()) translateNow(); };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) translateNow(); });
   $("#trGo").onclick = translateNow;
   $("#trClear").onclick = () => { input.value = ""; setOutput(null); input.focus(); };
@@ -108,6 +111,7 @@ function wire() {
     tgt.value = from;
     store.set("clarity-tr-source", src.value);
     store.set("clarity-tr-target", tgt.value);
+    renderPacks();
     if (T.last) { input.value = T.last.translation; translateNow(); }
   };
 
@@ -154,6 +158,11 @@ function wire() {
   $("#trTips").onclick = async (e) => {
     const btn = e.currentTarget;
     const out = $("#trTipsOut");
+    if (!app.online) {
+      const last = T.last;
+      if (whenOnline("tips", () => { if (T.last === last) btn.click(); })) N.toast("Local tips need the internet. They'll load when you're back online.", { type: "info" });
+      return;
+    }
     btn.disabled = true;
     out.innerHTML = `<div class="card card-pad" style="margin-top:16px">${skeleton(4)}</div>`;
     try {
@@ -188,12 +197,23 @@ async function translateNow() {
   $("#trOut").innerHTML = skeleton(2);
   $("#trTipsOut").innerHTML = "";
   try {
+    // Phrasebook phrases come straight from a downloaded pack: instant, offline, no AI call.
+    const fromPack = await packPhrase(text, target);
+    if (fromPack) { showOffline(text, target, fromPack); return; }
+    if (!app.online && app.device !== "available") { await translateOffline(text, target); return; }
     const shield = new Shield();
     const masked = shield.maskPatterns(text);
-    const { data, source: where } = await AI.translate(masked, target, source);
+    let data, where;
+    try {
+      ({ data, source: where } = await AI.translate(masked, target, source));
+    } catch (err) {
+      if (err.offline) { await translateOffline(text, target); return; }
+      throw err;
+    }
     const r = shield.restore(data);
     T.last = { text, translation: r.translation || "", pronunciation: r.pronunciation || "", target, detected: source ? "" : r.sourceLanguage, masked, shield };
     setOutput(T.last, where);
+    Off.rememberTranslation(target, text, T.last);
     const list = [{ s: text, t: T.last.translation, target }, ...recent().filter((x) => x.s !== text)].slice(0, 8);
     store.set(RECENT_KEY, JSON.stringify(list));
     renderRecent();
@@ -215,8 +235,11 @@ function setOutput(r, where) {
   if (on) { out.classList.remove("reveal"); void out.offsetWidth; out.classList.add("reveal"); }
   $("#trPron").textContent = on && r.pronunciation ? `Say: ${r.pronunciation}` : "";
   $("#trDetected").textContent = on && r.detected ? `Detected: ${r.detected}` : "";
-  $("#trSrc").innerHTML = on ? badge(where) : "";
+  $("#trSrc").innerHTML = !on ? "" : where === "offline"
+    ? `<span class="badge badge-device" title="No internet or AI needed">${icon("download")}Offline</span>`
+    : badge(where);
   for (const id of ["#trListen", "#trCopy", "#trShow", "#trTips"]) $(id).disabled = !on;
+  if (on && where === "offline") $("#trTips").disabled = true;
   if (!on) T.last = null;
 }
 
@@ -273,3 +296,83 @@ export function onShowTranslator() {
   const cats = $("#phraseCats");
   if (cats) moveIndicator(cats, $(`[data-cat="${T.cat}"]`, cats));
 }
+
+// ---------- Offline ----------
+async function packPhrase(text, target) {
+  if (!ALL_PHRASES.includes(text)) return null;
+  const pack = await Off.getPack(target);
+  const it = pack?.items.find((i) => i.en === text);
+  return it ? { kind: "pack", exact: true, phrase: text, translation: it.t, pronunciation: it.say } : null;
+}
+
+function showOffline(text, target, r) {
+  T.last = { text, translation: r.translation, pronunciation: r.pronunciation || "", target, detected: "", offline: r };
+  setOutput(T.last, "offline");
+  $("#trDetected").textContent = r.kind === "saved" ? "Saved translation"
+    : r.exact ? `From your ${target} pack` : `Closest phrase in your pack: "${r.phrase}"`;
+}
+
+async function translateOffline(text, target) {
+  const r = await Off.offlineTranslate(text, target);
+  if (r.kind === "saved" || r.kind === "pack") { showOffline(text, target, r); return; }
+  setOutput(null);
+  const queueIt = () => whenOnline("translate", () => { if ($("#trInput").value.trim() === text) translateNow(); });
+  $("#trTipsOut").innerHTML = `<div class="alert alert-warning" style="margin-top:16px">${icon("wifi-off")}<div>
+    <strong>You're offline.</strong>
+    ${r.kind === "nopack"
+      ? ` No ${esc(target)} pack is downloaded on this device yet. Next time you're online, download it under <em>Offline packs</em> to translate travel phrases without internet.`
+      : ` That isn't one of the travel phrases in your ${esc(target)} pack. Try a shorter phrase, like "where is the toilet".`}
+    <div class="row" style="margin-top:10px"><button class="btn btn-outline btn-sm" type="button" id="trQueue">${icon("clock")}Translate when back online</button></div>
+  </div></div>`;
+  $("#trQueue").onclick = (e) => { queueIt(); e.currentTarget.disabled = true; e.currentTarget.innerHTML = `${icon("check")}It will translate when you reconnect`; };
+}
+
+async function renderPacks() {
+  const target = $("#trTarget").value;
+  const packs = await Off.listPacks();
+  const pack = packs.find((p) => p.lang === target);
+  const box = $("#packCurrent");
+  if (target === "English") {
+    box.innerHTML = `<p class="muted" style="font-size:13px">The phrasebook is already in English. Pick another language to download it.</p>`;
+  } else if (pack) {
+    box.innerHTML = `<div class="setting" style="padding:0">
+        <div><div class="s-t" style="display:flex;gap:6px;align-items:center;color:hsl(var(--success))">${icon("success", "size-4")}${esc(target)} ready offline</div>
+        <div class="s-d">${pack.items.length} phrases, saved ${new Date(pack.at).toLocaleDateString()}</div></div>
+        <div class="row" style="flex-wrap:nowrap">
+          <button class="btn btn-ghost btn-sm" type="button" id="packUpdate" title="Download again">Update</button>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" id="packRemove" aria-label="Remove ${esc(target)} pack">${icon("trash")}</button>
+        </div></div>`;
+  } else {
+    box.innerHTML = `<button class="btn btn-primary btn-sm" type="button" id="packDownload" style="width:100%">${icon("download")}Download ${esc(target)} for offline</button>
+      <p class="muted" style="font-size:12px;margin-top:8px">${ALL_PHRASES.length} travel phrases with pronunciation. A few kilobytes, saved only on this device.</p>`;
+  }
+  $("#packList").innerHTML = packs.filter((p) => p.lang !== target).map((p) =>
+    `<button class="chip" type="button" data-pack="${esc(p.lang)}" title="Switch to ${esc(p.lang)}">${icon("download")}${esc(p.lang)}</button>`).join("");
+  $$("[data-pack]").forEach((b) => (b.onclick = () => { $("#trTarget").value = b.dataset.pack; store.set("clarity-tr-target", b.dataset.pack); renderPacks(); }));
+  $("#packDownload")?.addEventListener("click", (e) => downloadPack(target, e.currentTarget));
+  $("#packUpdate")?.addEventListener("click", (e) => downloadPack(target, e.currentTarget));
+  $("#packRemove")?.addEventListener("click", async () => { await Off.removePack(target); N.toast(`Removed the ${target} pack.`, { type: "info" }); renderPacks(); });
+}
+
+async function downloadPack(target, btn) {
+  if (!app.online) { N.toast("Connect to the internet to download a language pack.", { type: "warn" }); return; }
+  btn.disabled = true;
+  btn.innerHTML = `${icon("loader", "spin")}Downloading ${esc(target)}`;
+  try {
+    const { data } = await AI.translatePack(ALL_PHRASES, target);
+    const items = [];
+    for (const it of data.items || []) {
+      const en = ALL_PHRASES.at(Number(it.n) - 1);
+      if (en && it.translation && !items.some((x) => x.en === en)) items.push({ en, t: it.translation, say: it.pronunciation || "" });
+    }
+    if (items.length < ALL_PHRASES.length * 0.9) throw new Error(`Only ${items.length} of ${ALL_PHRASES.length} phrases came back. Please try again.`);
+    await Off.savePack(target, items);
+    N.toast(`${target} is ready offline: ${items.length} phrases saved on this device.`, { type: "success", timeout: 6000 });
+  } catch (err) {
+    showError($("#trTipsOut"), err);
+  }
+  renderPacks();
+}
+
+/** Called by main.js when the connection changes. */
+export function onNetworkChange() { renderPacks(); }

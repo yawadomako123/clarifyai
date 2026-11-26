@@ -2,7 +2,7 @@
 // background deadline reminders. Everything it stores stays on this device.
 importScripts("/idb.js");
 
-const CACHE = "clarity-v1";
+const CACHE = "clarity-v2";
 const SHELL = ["/", "/index.html", "/favicon.svg", "/icon-192.png", "/idb.js", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

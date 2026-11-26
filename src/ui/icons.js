@@ -6,7 +6,7 @@ import {
   ArrowUpRight, Send, MessageCircle, MessageSquare, Mail, Share2, Sparkles, Cpu, Cloud, Lock, Eye,
   TriangleAlert, OctagonAlert, CircleCheck, Info, Clock, Trash2, Flag, Users, QrCode, ChevronDown,
   Maximize2, History, LoaderCircle, ListChecks, Plane, Globe, Zap, Fingerprint, ScrollText, CornerDownLeft,
-  Minimize2, Radar, Keyboard,
+  Minimize2, Radar, Keyboard, WifiOff, Wifi, Settings, MessagesSquare, Accessibility, ArrowRight,
 } from "lucide";
 
 const ICONS = {
@@ -19,6 +19,7 @@ const ICONS = {
   clock: Clock, trash: Trash2, flag: Flag, users: Users, qr: QrCode, "chevron-down": ChevronDown, maximize: Maximize2,
   minimize: Minimize2, history: History, loader: LoaderCircle, list: ListChecks, plane: Plane, globe: Globe, zap: Zap,
   fingerprint: Fingerprint, scroll: ScrollText, enter: CornerDownLeft, radar: Radar, keyboard: Keyboard,
+  "wifi-off": WifiOff, wifi: Wifi, settings: Settings, chat: MessagesSquare, a11y: Accessibility, "arrow-right": ArrowRight,
 };
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(" ");

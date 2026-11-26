@@ -2,11 +2,11 @@
 import "./style.css";
 import { isConfigured } from "./firebase.js";
 import { $, $$, icon, applyTheme, setTheme, themePref, initSpotlight, moveIndicator } from "./ui/core.js";
-import { app } from "./state.js";
+import { app, flushQueue, queued } from "./state.js";
 import * as AI from "./ai.js";
 import * as N from "./notify.js";
 import { renderClarify, useImage, setInput } from "./views/clarify.js";
-import { renderTranslator, onShowTranslator } from "./views/translator.js";
+import { renderTranslator, onShowTranslator, onNetworkChange } from "./views/translator.js";
 import { renderDeadlines } from "./views/deadlines.js";
 
 applyTheme();
@@ -38,6 +38,7 @@ document.querySelector("#app").innerHTML = `
         </details>
       </div>
     </div>
+    <div id="offlineBar" class="offline-bar" role="status" hidden></div>
   </nav>
   <div class="shell">
     ${isConfigured ? "" : `<div class="alert alert-warning" style="margin-top:20px">${icon("warning")}<span>Firebase isn't configured yet. Copy <code>.env.example</code> to <code>.env</code> and add your project keys (see README).</span></div>`}
@@ -94,7 +95,9 @@ markTheme();
 const pill = $("#devicePill");
 async function refreshDevice() {
   app.device = await AI.deviceStatus();
+  AI.setDeviceReady(app.device === "available");
   renderPill();
+  renderOffline();
 }
 function renderPill(progress) {
   const map = {
@@ -126,6 +129,34 @@ pill.addEventListener("click", async () => {
   refreshDevice();
 });
 refreshDevice();
+
+// ---------- Offline mode ----------
+function renderOffline() {
+  const bar = $("#offlineBar");
+  document.body.classList.toggle("is-offline", !app.online);
+  bar.hidden = app.online;
+  if (app.online) return;
+  const ai = app.device === "available"
+    ? "AI runs on this device."
+    : "The X-ray, Privacy Shield, Deadlines and offline language packs still work.";
+  bar.innerHTML = `${icon("wifi-off", "size-4")}<span><strong>You're offline.</strong> ${ai}</span>`;
+}
+function setOnline(online) {
+  if (app.online === online) return;
+  app.online = online;
+  renderOffline();
+  onNetworkChange();
+  if (online) {
+    const n = queued();
+    N.toast(n ? `Back online. Running ${n} saved request${n > 1 ? "s" : ""}.` : "Back online.", { type: "success", timeout: 3000 });
+    flushQueue();
+  } else {
+    N.toast(app.device === "available" ? "You're offline. Clarity keeps running on your device." : "You're offline. Some features will wait until you reconnect.", { type: "warn", timeout: 5000 });
+  }
+}
+addEventListener("online", () => setOnline(true));
+addEventListener("offline", () => setOnline(false));
+renderOffline();
 
 // ---------- Deadline badge + reminders ----------
 async function updateCount(all) {

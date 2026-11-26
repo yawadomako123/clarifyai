@@ -2,11 +2,11 @@
 // (the service worker can't read localStorage). Everything stays on this device.
 (function (root) {
   const DB = "clarity";
-  const STORES = ["deadlines", "share"];
+  const STORES = ["deadlines", "share", "packs", "tcache"];
   let dbp;
   function open() {
     dbp ??= new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB, 1);
+      const req = indexedDB.open(DB, 2);
       req.onupgradeneeded = () => STORES.forEach((s) => req.result.objectStoreNames.contains(s) || req.result.createObjectStore(s));
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);

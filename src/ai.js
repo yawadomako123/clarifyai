@@ -141,12 +141,28 @@ function parseJSON(text) {
   }
 }
 
+/** Thrown when a request can't run because there's no internet. `.offline` lets the UI offer to queue it. */
+export class OfflineError extends Error {
+  constructor(message) { super(message); this.name = "OfflineError"; this.offline = true; }
+}
+let deviceReady = false;
+/** main.js tells the AI layer whether Gemini Nano is ready on this device. */
+export const setDeviceReady = (ready) => { deviceReady = Boolean(ready); };
+const isOnline = () => navigator.onLine !== false;
+const looksOffline = (err) => /failed to fetch|networkerror|err_internet|err_network|network request failed|load failed/i.test(String(err?.message || err));
+
 const isBusy = (err) => /(429|500|503)|high demand|overloaded|unavailable|resource.?exhausted/i.test(String(err?.message || err));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Run a request, log it in the privacy ledger, and return { data, source }.
  *  Busy cloud models are retried once, then fall back to the quick model. */
 async function run({ label, mode, schema, prompt, image, cloudModel = CLOUD_QUICK, ledgerText }) {
+  // Offline: hybrid requests run only on the device; cloud-only requests wait for a connection.
+  if (!isOnline()) {
+    if (mode === InferenceMode.ONLY_IN_CLOUD) throw new OfflineError("This needs an internet connection.");
+    if (!deviceReady) throw new OfflineError("You're offline, and on-device AI isn't set up on this device.");
+    mode = InferenceMode.ONLY_ON_DEVICE;
+  }
   const parts = image ? [prompt, { inlineData: { data: image.base64, mimeType: image.mimeType } }] : prompt;
   const entry = ledger.start({ label, mode, payload: ledgerText ?? prompt, hasImage: Boolean(image) });
   const attempts = [cloudModel, cloudModel, ...(cloudModel !== CLOUD_QUICK ? [CLOUD_QUICK] : [])];
@@ -170,6 +186,7 @@ async function run({ label, mode, schema, prompt, image, cloudModel = CLOUD_QUIC
     }
   }
   ledger.fail(entry, lastErr);
+  if (looksOffline(lastErr)) throw new OfflineError("Couldn't reach the internet.");
   throw isBusy(lastErr) ? new Error("Gemini is very busy right now. Please try again in a moment.") : lastErr;
 }
 
@@ -334,4 +351,30 @@ export const culture = (masked, target) =>
       `A ${target} speaker is reading the content below, which is in another language. ` +
       "Give useful cultural context (customs, what items or terms really mean, etiquette) and up to 5 key phrases " +
       "from it with an easy pronunciation guide and meaning. " + KEEP_PLACEHOLDERS + content(masked),
+  });
+
+/** Offline language pack: translate the whole phrasebook once, while online. No personal data is involved. */
+const PACK = Schema.object({
+  properties: {
+    items: Schema.array({
+      items: Schema.object({
+        properties: {
+          n: Schema.integer({ description: "the phrase number" }),
+          translation: Schema.string(),
+          pronunciation: Schema.string({ description: "simple pronunciation in English letters if the language uses a non-Latin script, otherwise ''" }),
+        },
+      }),
+    }),
+  },
+});
+export const translatePack = (phrases, target) =>
+  run({
+    label: "pack",
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    schema: PACK,
+    ledgerText: `(${phrases.length} phrasebook phrases for an offline ${target} pack; no personal details)`,
+    prompt:
+      `Translate each numbered travel phrase into ${target}, the way a local would naturally say it to a stranger (polite form). ` +
+      "Return every number exactly once, with its translation and pronunciation.\n\n" +
+      phrases.map((p, i) => `${i + 1}. ${p}`).join("\n"),
   });

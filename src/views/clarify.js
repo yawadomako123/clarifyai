@@ -2,7 +2,7 @@
 import { $, $$, esc, icon, skeleton, countUp, moveIndicator } from "../ui/core.js";
 import { loadImage, askCloudConsent } from "../ui/image.js";
 import { speak } from "../ui/speech.js";
-import { app, LANGS, guessLang } from "../state.js";
+import { app, LANGS, guessLang, whenOnline } from "../state.js";
 import { Shield } from "../shield.js";
 import { ledger } from "../ledger.js";
 import { xray, xrayNotes } from "../xray.js";
@@ -216,7 +216,8 @@ async function clarify() {
     renderXray(original, S.understood.tactics);
   } catch (e) {
     $("#tacticsPending")?.remove();
-    showError($("#verdictCard"), e);
+    if (e.offline) showOfflineVerdict();
+    else showError($("#verdictCard"), e);
   } finally {
     setBusy(false);
   }
@@ -361,6 +362,14 @@ function renderSteps(d) {
   });
   $("#deepGo").onclick = async (e) => {
     const out = $("#deepOut");
+    if (!app.online) {
+      const btn = e.currentTarget;
+      if (whenOnline("deep", () => { if (S.understood === d) btn.click(); })) {
+        btn.innerHTML = `${icon("clock")}Will run when you're back online`;
+        N.toast("Saved. The deeper explanation will run when you're back online.", { type: "info" });
+      }
+      return;
+    }
     e.currentTarget.disabled = true;
     out.innerHTML = skeleton(4);
     try {
@@ -495,7 +504,7 @@ function wireTranslate() {
 }
 
 // ---------- Ledger ----------
-const LABELS = { shield: "Privacy scan", ocr: "Read image", understand: "Understand", replies: "Draft replies", translate: "Translate", deep: "Go deeper", culture: "Cultural context" };
+const LABELS = { shield: "Privacy scan", ocr: "Read image", understand: "Understand", replies: "Draft replies", translate: "Translate", deep: "Go deeper", culture: "Cultural context", pack: "Offline pack" };
 function wireLedger() {
   ledger.subscribe((entries) => {
     const el = $("#ledger");
@@ -515,9 +524,32 @@ function wireLedger() {
 }
 
 export function showError(el, e) {
+  if (e?.offline) {
+    el.innerHTML = `<div class="alert alert-warning">${icon("wifi-off")}<span>${esc(e.message)} Try again when you're back online.</span></div>`;
+    return;
+  }
   console.error(e);
   let msg = e?.message || String(e);
   if (/app.?check/i.test(msg)) msg += " Make sure your App Check debug token is registered in the Firebase console.";
   el.innerHTML = `<div class="alert alert-danger">${icon("danger")}<span>${esc(msg)}</span></div>`;
   N.toast("Something went wrong. Details are shown on the page.", { type: "error" });
+}
+
+/** Offline with no on-device AI: the X-ray and Shield already ran; explain what's left and offer to finish later. */
+function showOfflineVerdict() {
+  const xr = S.xr;
+  const verdict = xr?.risk === "high" ? "danger" : xr?.risk === "medium" ? "warning" : "success";
+  const label = xr?.risk === "high" ? "Dangerous tricks found" : xr?.risk === "medium" ? "Some things to check" : "No technical tricks found";
+  $("#verdictCard").innerHTML = `
+    <div class="card-head"><span class="icon-tile">${icon("wifi-off")}</span><h2>You're offline</h2></div>
+    <p>The <strong>Message X-ray</strong> and <strong>Privacy Shield</strong> ran on your device. The written explanation needs the internet, or on-device AI on desktop Chrome.</p>
+    <div class="alert ${verdict === "danger" ? "alert-danger" : "alert-warning"}" style="margin-top:14px;${verdict === "success" ? "color:hsl(var(--success));border-color:hsl(var(--success)/.3);background:hsl(var(--success)/.07)" : ""}">${icon(verdict)}<span><strong>X-ray result: ${label}.</strong> ${xr?.risk === "high" ? "Don't click links or pay anything until you've checked." : "See the X-ray below for details."}</span></div>
+    <div class="row" style="margin-top:14px"><button class="btn btn-outline btn-sm" type="button" id="explainLater">${icon("clock")}Explain when back online</button></div>`;
+  $("#panel-steps").innerHTML = `<p class="muted">Next steps appear once the message has been explained.</p>`;
+  $("#explainLater").onclick = (e) => {
+    const text = $("#input").value;
+    whenOnline("clarify", () => { if ($("#input").value === text) clarify(); });
+    e.currentTarget.disabled = true;
+    e.currentTarget.innerHTML = `${icon("check")}It will run when you reconnect`;
+  };
 }
