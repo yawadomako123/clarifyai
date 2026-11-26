@@ -1,0 +1,21 @@
+{
+  "name": "clarity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "npm test && vite build && firebase deploy --only hosting",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "description": "Clarity: understand anything you receive, privately. Firebase AI Logic hybrid (Gemini Nano on-device + Gemini cloud).",
+  "license": "MIT"
+}
