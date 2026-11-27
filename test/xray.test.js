@@ -105,3 +105,25 @@ test("X-ray notes give the AI reassurance as well as warnings", () => {
   assert.ok(bad.some((n) => /Pretends to be USPS/.test(n)));
   assert.ok(xrayNotes(xray("See you at 5")).includes("The message contains no links."));
 });
+
+// ---------- Live Shield: page claims ----------
+import { pageClaim } from "../src/xray.js";
+
+test("a page calling itself a brand on someone else's domain is caught", () => {
+  assert.equal(pageClaim(["PayPal: Log in to your account"], "paypal-secure-login.com")?.official, "paypal.com");
+  assert.equal(pageClaim(["Sign in", "Netflix"], "netflix-billing-help.top")?.official, "netflix.com");
+  assert.equal(pageClaim(["Sign in to Meridian Trust Bank"], "clarity-ai-9b04c.web.app")?.brand, "Meridian Trust Bank");
+});
+
+test("the real brand's own site is not flagged", () => {
+  assert.equal(pageClaim(["Log in to your PayPal account"], "www.paypal.com"), null);
+  assert.equal(pageClaim(["Bank of America | Online Banking"], "secure.bankofamerica.com"), null);
+  assert.equal(pageClaim(["Sign in - Google Accounts", "Google Account"], "accounts.google.com"), null);
+  assert.equal(pageClaim(["Meridian Trust Bank"], "online.meridiantrust.example"), null);
+});
+
+test("pages that don't name a brand, or only mention it in passing words, are fine", () => {
+  assert.equal(pageClaim(["Sign in | Kofi's Coffee"], "kofiscoffee.shop"), null);
+  assert.equal(pageClaim(["Upstream payments login"], "upstream.example"), null); // 'ups' inside a word
+  assert.equal(pageClaim(["Chasefield community login"], "chasefield.example"), null);
+});

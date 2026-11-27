@@ -30,7 +30,7 @@
 - [ ] Rate limits: upgrade the Firebase project to the **Blaze** plan for the day, or pace clicks (the free tier allows 5 requests a minute on the Go deeper model).
 - [ ] In the Translator, download the **Japanese** offline pack.
 - [ ] Build and load the extension (`npm run build:extension`, then Load unpacked from `extension/dist` at `chrome://extensions`).
-- [ ] Open Gmail or any web page with a scam-like test message you control (for example a draft email containing the Netflix text below).
+- [ ] Check Live Shield works: open https://clarity-ai-9b04c.web.app/demo/inbox.html (banners appear), click "Verify my account now" (link blocked), and open https://clarity-ai-9b04c.web.app/demo/login.html and click the password box (page blocked).
 - [ ] Use a clean Chrome profile: no other extensions, notifications muted, 100% zoom, dark theme.
 - [ ] Record at 1920x1080. Have a phone ready for a 5-second share-sheet clip (optional).
 
@@ -54,8 +54,9 @@ Test messages (fictional):
 | 1:48 | **Translator**: Japanese, "Where is the train station?", then **Show** | "Travelling? Translate, hear it, and show it to someone in big text." |
 | 2:00 | Turn **Wi-Fi off**. Offline banner. Type "where toilet" | "No signal? With the offline pack, Clarity still finds the right phrase, with pronunciation." |
 | 2:12 | Still offline: Clarify the Package text | "And with Gemini Nano, the scam check works offline too." |
-| 2:22 | Wi-Fi on. Gmail draft: select the Netflix text, right-click **Clarify this** | "Clarity is also a Chrome extension. Select any message on any page and check it right there." |
-| 2:37 | Side panel verdict | "Same hybrid AI, same privacy, everywhere you read messages." |
+| 2:22 | Wi-Fi on. Open the **demo inbox**: red and green banners appear on their own | "And you don't even have to paste. Live Shield checks every email you open, on your device." |
+| 2:32 | Click "Verify my account now" → **Stop: this link is a fake** | "It stops fake links before they open..." |
+| 2:38 | Demo sign-in page, click the password box → full-screen block | "...and fake sign-in pages before you type your password." |
 | 2:45 | Home screen, light theme switch, Install button | "Clarity: on-device when it can, cloud when it needs to, and your details never leave. Built with Firebase AI Logic." |
 | 2:55 | End | |
 

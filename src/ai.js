@@ -270,10 +270,11 @@ const today = () => {
 };
 
 /** @param notes facts found on-device by the Message X-ray (link and hidden-character checks) */
-export const understand = (masked, notes = []) =>
+export const understand = (masked, notes = [], { onDeviceOnly = false } = {}) =>
   run({
     label: "understand",
-    mode: InferenceMode.PREFER_ON_DEVICE,
+    // Live Shield passes onDeviceOnly: background checks never fall back to the cloud on their own.
+    mode: onDeviceOnly ? InferenceMode.ONLY_ON_DEVICE : InferenceMode.PREFER_ON_DEVICE,
     schema: S.understand,
     prompt:
       "You help everyday people understand messages, emails, letters, bills and notices they received. " +

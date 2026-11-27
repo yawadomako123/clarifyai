@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Demo inbox · Clarity Live Shield</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #111827; }
+    .note { background: #111827; color: #e5e7eb; font-size: 13px; padding: 8px 16px; text-align: center; }
+    .note b { color: #fff; }
+    .app { display: grid; grid-template-columns: 260px 1fr; max-width: 1100px; margin: 20px auto; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.2); overflow: hidden; min-height: 70vh; }
+    aside { border-right: 1px solid #e5e7eb; padding: 16px; }
+    aside h1 { font-size: 18px; margin: 0 0 14px; }
+    aside div { padding: 8px 10px; border-radius: 8px; font-size: 14px; color: #374151; }
+    aside .on { background: #eef2ff; color: #3730a3; font-weight: 600; }
+    main { padding: 10px 24px 30px; }
+    article { border-bottom: 1px solid #e5e7eb; padding: 18px 0; }
+    .from { font-weight: 600; }
+    .addr { color: #6b7280; font-size: 13px; }
+    h2 { font-size: 17px; margin: 6px 0 10px; }
+    .body p { margin: 0 0 10px; }
+    a { color: #2563eb; }
+    @media (max-width: 760px) { .app { grid-template-columns: 1fr; margin: 0; border-radius: 0; } aside { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="note"><b>Demo inbox</b> for Clarity Live Shield. Every sender here is fictional or an example scam. Install the Clarity extension, then reload this page.</div>
+  <div class="app">
+    <aside>
+      <h1>Mailbox</h1>
+      <div class="on">Inbox (3)</div><div>Starred</div><div>Sent</div><div>Drafts</div>
+    </aside>
+    <main>
+      <article>
+        <div class="from">Meridian Trust Bank Security <span class="addr">&lt;alerts@meridiantrust-secure-verify.top&gt;</span></div>
+        <h2>Unusual sign-in detected on your account</h2>
+        <div class="body" data-clarity-mail>
+          <p>Dear customer,</p>
+          <p>We detected an unusual sign-in to your Meridian Trust Bank account. For your protection, your account will be suspended within 24 hours unless you verify your identity.</p>
+          <p><a href="https://meridiantrust-secure-verify.top/login">Verify my account now</a></p>
+          <p>Do not share this message with anyone. Meridian Trust Bank Security Team</p>
+        </div>
+      </article>
+      <article>
+        <div class="from">USPS <span class="addr">&lt;no-reply@usps-redeliver-help.com&gt;</span></div>
+        <h2>Your package is on hold</h2>
+        <div class="body" data-clarity-mail>
+          <p>Your package is on hold due to an unpaid $1.99 redelivery fee. Pay within 12 hours or it will be returned to sender:</p>
+          <p><a href="https://usps-redeliver-help.com/track?id=448120937">https://usps-redeliver-help.com/track?id=448120937</a></p>
+        </div>
+      </article>
+      <article>
+        <div class="from">Riverside Library <span class="addr">&lt;notices@riverside-library.example&gt;</span></div>
+        <h2>Reminder: 2 books due on Friday</h2>
+        <div class="body" data-clarity-mail>
+          <p>Hi Sam, this is a friendly reminder that "The Midnight Library" and "Atomic Habits" are due back on Friday. You can renew them online or at the front desk.</p>
+          <p>Thanks, Riverside Library</p>
+        </div>
+      </article>
+      <p style="font-size:13px;color:#6b7280;margin-top:18px">Next: open the <a href="/demo/login.html">demo sign-in page</a> and click into the password box.</p>
+    </main>
+  </div>
+</body>
+</html>

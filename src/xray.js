@@ -74,12 +74,20 @@ const BRANDS = {
   coinbase: ["coinbase.com"], binance: ["binance.com"], irs: ["irs.gov"], hmrc: ["gov.uk"], dvla: ["gov.uk"],
   venmo: ["venmo.com"], cashapp: ["cash.app"], zelle: ["zellepay.com"], ebay: ["ebay.com", "ebay.co.uk"], steam: ["steampowered.com", "steamcommunity.com"],
   mtn: ["mtn.com", "mtn.com.gh", "mtn.ng"], vodafone: ["vodafone.com", "vodafone.co.uk"],
+  // Fictional bank used only by Clarity's demo pages.
+  meridiantrust: ["meridiantrust.example"],
 };
 const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy", "t.ly", "tiny.cc", "s.id", "v.gd", "lnkd.in", "qrco.de", "bl.ink"]);
 // Only endings that are overwhelmingly used for abuse. Common business endings
 // (.shop, .online, .info, .live, .site, .store) are used by plenty of real shops.
 const RISKY_TLDS = new Set(["top", "xyz", "icu", "click", "buzz", "rest", "cfd", "sbs", "monster", "zip", "mov", "cyou", "quest", "bond", "loan", "win"]);
 const BAIT_WORDS = ["login", "log-in", "signin", "verify", "verification", "secure", "security", "account", "update", "unlock", "wallet", "support", "redeliver", "redelivery", "refund", "billing", "confirm", "suspend", "claim", "reward", "prize", "track", "tracking", "parcel", "delivery", "payment", "pay"];
+
+// How brands are written in warnings.
+const LABELS = { usps: "USPS", ups: "UPS", dhl: "DHL", hsbc: "HSBC", hmrc: "HMRC", dvla: "DVLA", irs: "IRS", mtn: "MTN", paypal: "PayPal", icloud: "iCloud",
+  office365: "Office 365", wellsfargo: "Wells Fargo", bankofamerica: "Bank of America", royalmail: "Royal Mail", cashapp: "Cash App", ebay: "eBay",
+  fedex: "FedEx", whatsapp: "WhatsApp", coinbase: "Coinbase", meridiantrust: "Meridian Trust Bank" };
+const brandLabel = (b) => LABELS[b] || b.charAt(0).toUpperCase() + b.slice(1);
 
 // Words scammers glue onto a brand name: paypalsecure, appleid, netflixhelp.
 const GLUE_WORDS = [...BAIT_WORDS, "id", "help", "service", "services", "center", "centre", "team", "alert", "alerts", "notice", "care", "online", "web", "app", "member", "members", "auth"];
@@ -163,12 +171,12 @@ export function analyzeLink(raw) {
       (brand.length >= 5 && Math.abs(realLabel.length - brand.length) === 1 && lev(realLabel, brand) === 1)
     );
     if (inHost || typo) {
-      add("high", `Pretends to be ${brand.toUpperCase()}: the real website is ${real}, not ${official[0]}.`);
+      add("high", `Pretends to be ${brandLabel(brand)}: the real website is ${real}, not ${official[0]}.`);
       break;
     }
     // A brand in the path of an unknown site only matters next to login/payment words (evil.top/paypal/login).
     if (pathWords.includes(brand) && pathWords.some((w) => ["login", "signin", "verify", "account", "secure", "billing", "payment", "update"].includes(w))) {
-      add("medium", `Uses ${brand.toUpperCase()}'s name in the address, but the real website is ${real}.`);
+      add("medium", `Uses ${brandLabel(brand)}'s name in the address, but the real website is ${real}.`);
       break;
     }
   }
@@ -245,4 +253,44 @@ export function xrayNotes(xr) {
   notes.push(...xr.invisible.map((f) => f.text));
   if (!xr.invisible.length) notes.push("No hidden characters or look-alike letters were found.");
   return notes;
+}
+
+// ---------- Page claims (Live Shield) ----------
+// What sites call themselves on their own pages. A page whose title, heading or logo
+// names one of these, while its address isn't the brand's, is pretending.
+const BRAND_NAMES = {
+  usps: ["usps", "united states postal service", "u.s. postal service"], paypal: ["paypal"], amazon: ["amazon"],
+  apple: ["apple id", "apple account", "icloud"], microsoft: ["microsoft account", "microsoft 365", "office 365", "outlook"],
+  netflix: ["netflix"], google: ["google account"], gmail: ["gmail"], facebook: ["facebook"], instagram: ["instagram"],
+  whatsapp: ["whatsapp"], chase: ["chase bank", "chase online"], wellsfargo: ["wells fargo"], bankofamerica: ["bank of america"],
+  hsbc: ["hsbc"], barclays: ["barclays"], santander: ["santander"], coinbase: ["coinbase"], binance: ["binance"],
+  dhl: ["dhl"], fedex: ["fedex"], royalmail: ["royal mail"], hmrc: ["hmrc"], irs: ["internal revenue service"],
+  ebay: ["ebay"], steam: ["steam community", "steampowered"], venmo: ["venmo"], cashapp: ["cash app"], mtn: ["mtn momo", "mtn mobile money"],
+};
+// Fictional brand used only by Clarity's own demo pages (never a real company).
+const DEMO_BRANDS = { "Meridian Trust Bank": { names: ["meridian trust bank"], official: ["meridiantrust.example"] } };
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Does the page claim to be a brand its address doesn't belong to?
+ * @param texts the page's own identity text: title, main headings, logo alt text
+ * @returns {{ brand, official, real } | null}
+ */
+export function pageClaim(texts, host) {
+  const hay = " " + texts.filter(Boolean).join(" \n ").toLowerCase() + " ";
+  const h = String(host).toLowerCase();
+  const real = registrable(h);
+  const owns = (domains) => domains.some((d) => real === d || h === d || h.endsWith("." + d));
+  const named = (names) => names.some((n) => new RegExp(`(^|[^a-z0-9])${escRe(n)}([^a-z0-9]|$)`).test(hay));
+  for (const [display, b] of Object.entries(DEMO_BRANDS)) {
+    if (named(b.names) && !owns(b.official)) return { brand: display, official: b.official[0], real };
+  }
+  for (const [key, names] of Object.entries(BRAND_NAMES)) {
+    const official = BRANDS[key];
+    if (!official || !named(names)) continue;
+    if (owns(official)) return null;
+    return { brand: names[0].replace(/\b\w/g, (c) => c.toUpperCase()), official: official[0], real };
+  }
+  return null;
 }

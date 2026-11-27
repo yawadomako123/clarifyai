@@ -4,7 +4,7 @@
 **Repo:** https://github.com/yawadomako123/clarifyai
 **Demo video:** (YouTube link, to add)
 
-**Platforms:** Web (Chrome) and a Chrome extension, both built from one codebase on Firebase AI Logic hybrid inference with Gemini Nano.
+**Platforms:** Web (Chrome) and a Chrome extension (Live Shield), both built from one codebase on Firebase AI Logic hybrid inference with Gemini Nano.
 
 ## Description
 
@@ -23,6 +23,8 @@
 - Structured output (`Schema` / `responseConstraint`) gives the same JSON shape on-device and in the cloud.
 - Answers are un-masked locally. Every result shows `response.inferenceSource`, and a live **Privacy ledger** shows each request, where it ran and exactly what it received.
 - The deterministic X-ray (no AI) feeds the model verified evidence, including reassurance for genuine messages. In our evaluation all 17 test messages got the right verdict (12 genuine, 5 scams).
+
+**Live Shield (Chrome extension).** Always-on protection that needs no pasting. It blocks fake sign-in pages before you type a password, stops fake links before they open, and puts a verdict banner above every email you open in Gmail or Outlook. Instant checks run in the page with no AI; email verdicts run on Gemini Nano through Firebase AI Logic in an offscreen extension page with `ONLY_ON_DEVICE`, so the pages you browse never leave your computer unless you opt in to masked cloud checks.
 
 **Features.** Scam verdict with risk gauge, manipulation heatmap, link and QR "quishing" X-ray, invisible-character detection, Privacy Shield, follow-up questions, ready-to-send replies (WhatsApp, SMS, email), reminders and calendar events, verified reporting steps, read-aloud, a travel translator with offline packs, an offline mode with a run-when-online queue, an installable app with a share target and background reminders, light and dark themes, and a Chrome extension ("Clarify this").
 

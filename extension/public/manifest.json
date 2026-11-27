@@ -1,13 +1,44 @@
 {
   "manifest_version": 3,
-  "name": "Clarity: Clarify this",
+  "name": "Clarity: Live Shield",
   "short_name": "Clarity",
-  "version": "1.0.0",
-  "description": "Select any message on a page and see if it's safe, what it means and where its links really go. Private, with on-device AI.",
-  "icons": { "128": "icon-192.png", "192": "icon-192.png", "512": "icon-512.png" },
-  "action": { "default_title": "Open Clarity" },
-  "side_panel": { "default_path": "sidepanel.html" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["contextMenus", "sidePanel", "storage"],
-  "minimum_chrome_version": "138"
+  "version": "1.1.0",
+  "description": "Always-on scam protection, on your device. Warns about fake login pages, fake links and scam emails before you fall for them. Plus right-click 'Clarify this'.",
+  "icons": {
+    "128": "icon-192.png",
+    "192": "icon-192.png",
+    "512": "icon-512.png"
+  },
+  "action": {
+    "default_title": "Open Clarity"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "contextMenus",
+    "sidePanel",
+    "storage",
+    "offscreen"
+  ],
+  "minimum_chrome_version": "138",
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
 }

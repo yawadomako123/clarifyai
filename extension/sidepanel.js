@@ -33,6 +33,7 @@ $("#app").innerHTML = `
     <button id="dev" class="status" type="button"><span class="dot"></span><span class="txt">Checking</span></button>
   </header>
   ${isConfigured ? "" : `<div class="alert alert-warning">${icon("warning")}<span>Build the extension with your Firebase config (see README).</span></div>`}
+  <section class="card card-pad shield-card" id="shieldCard"></section>
   <section class="card ext-input">
     <label for="input" class="sr-only">Message to check</label>
     <textarea id="input" placeholder="Select text on any page, right-click and choose Clarify this. Or paste a message here."></textarea>
@@ -139,3 +140,35 @@ async function takePending() {
 }
 globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => { if (area === "session" && changes.pending?.newValue) takePending(); });
 takePending();
+
+// ---------- Live Shield controls ----------
+const store = globalThis.chrome?.storage?.local;
+async function renderShield() {
+  const card = $("#shieldCard");
+  if (!store) { card.remove(); return; }
+  const { liveShield = true, liveShieldCloud = false, trusted = [], stats } = await store.get(["liveShield", "liveShieldCloud", "trusted", "stats"]);
+  const todayCount = stats && stats.day === new Date().toISOString().slice(0, 10) ? stats.blocked : 0;
+  card.innerHTML = `
+    <div class="card-head"><span class="icon-tile" style="color:hsl(var(--${liveShield ? "success" : "muted-foreground"}))">${icon("shield-check")}</span>
+      <div><h2>Live Shield</h2><p class="muted" style="font-size:12px">${liveShield ? "Protecting every page you open" : "Off"}</p></div><span class="spacer"></span>
+      <button class="switch" type="button" role="switch" id="lsOn" aria-checked="${liveShield}" aria-label="Live Shield"></button></div>
+    <div class="ls-stats">
+      <div><span class="n">${todayCount}</span><span class="muted">threats stopped today</span></div>
+      <div><span class="n">${stats?.total || 0}</span><span class="muted">in total</span></div>
+    </div>
+    <ul class="clean" style="font-size:13px;margin-top:10px">
+      <li>${icon("lock")}<span>Blocks fake sign-in pages before you type a password</span></li>
+      <li>${icon("link")}<span>Stops fake links before they open</span></li>
+      <li>${icon("mail")}<span>Checks emails you open in Gmail and Outlook</span></li>
+    </ul>
+    <div class="setting" style="margin-top:6px"><div><div class="s-t" style="font-size:13px">Use the cloud when on-device AI isn't available</div>
+      <div class="s-d">Off: pages you browse are checked only on this device. On: email text is masked, then checked by Gemini in the cloud.</div></div>
+      <button class="switch" type="button" role="switch" id="lsCloud" aria-checked="${liveShieldCloud}" aria-label="Use the cloud"></button></div>
+    ${trusted.length ? `<details class="disclosure"><summary>Trusted sites (${trusted.length}) ${icon("chevron-down")}</summary>
+      <div style="display:grid;gap:6px;margin-top:8px">${trusted.map((t) => `<div class="row" style="justify-content:space-between"><code>${esc(t)}</code><button class="btn btn-ghost btn-xs" type="button" data-untrust="${esc(t)}">Remove</button></div>`).join("")}</div></details>` : ""}`;
+  $("#lsOn").onclick = async () => { await store.set({ liveShield: !liveShield }); toast(liveShield ? "Live Shield is off. Reload open tabs to apply." : "Live Shield is on. Reload open tabs to protect them.", { type: "info" }); renderShield(); };
+  $("#lsCloud").onclick = async () => { await store.set({ liveShieldCloud: !liveShieldCloud }); renderShield(); };
+  $$("[data-untrust]").forEach((b) => (b.onclick = async () => { await store.set({ trusted: trusted.filter((t) => t !== b.dataset.untrust) }); renderShield(); }));
+}
+globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => { if (area === "local" && (changes.stats || changes.trusted)) renderShield(); });
+renderShield();

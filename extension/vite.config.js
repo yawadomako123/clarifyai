@@ -10,6 +10,6 @@ export default defineConfig({
   build: {
     outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
-    rollupOptions: { input: { sidepanel: resolve(import.meta.dirname, "sidepanel.html") } },
+    rollupOptions: { input: { sidepanel: resolve(import.meta.dirname, "sidepanel.html"), offscreen: resolve(import.meta.dirname, "offscreen.html") } },
   },
 });

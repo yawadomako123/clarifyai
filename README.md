@@ -37,6 +37,19 @@ A dedicated Translator page: type, dictate, or photograph a sign or menu (read o
 
 Clarity tells you when you're offline and keeps going: the Message X-ray, Privacy Shield, Deadlines, read-aloud and offline language packs all work without a connection. With Gemini Nano on the device, the AI works offline too, because hybrid requests run on-device only. Anything that needs the cloud can be saved and runs automatically when you reconnect.
 
+## Live Shield: always-on protection (Chrome extension)
+
+Clarity doesn't wait for you to paste something. With the extension installed, Live Shield protects every page you open:
+
+- **Fake sign-in pages are blocked before you type a password.** If a page calls itself a brand (title, heading or logo) but its address isn't that brand's, clicking into the password box shows a full-screen warning: "This page is pretending to be PayPal. You're on paypa1-login.com".
+- **Fake links are stopped before they open.** Clicking a link the X-ray flags shows where it really goes, with "Don't open it" as the default.
+- **Emails are checked as you open them** in Gmail and Outlook on the web. A verdict banner appears above each email. Clarity reads where links really point, not just their words, and catches links whose text shows one address but opens another.
+- **A toolbar badge** counts threats stopped on the page, and the side panel shows today's total, an on/off switch and trusted sites.
+
+**How it runs:** a content script inside each page does the instant checks with no AI. Email text goes to a hidden extension page (an offscreen document), where Firebase AI Logic runs Gemini Nano with `ONLY_ON_DEVICE`. It is event-driven (page open, email open, link click, password focus), so nothing polls in the background. **Private by default:** pages you browse are never sent to the cloud unless you turn on "Use the cloud when on-device AI isn't available", and even then only masked text is sent.
+
+**Try it:** load the extension (below), then open https://clarity-ai-9b04c.web.app/demo/inbox.html and https://clarity-ai-9b04c.web.app/demo/login.html. These demo pages use a fictional bank, so you can see every protection fire safely.
+
 ## Chrome extension: "Clarify this"
 
 Select text on any page (Gmail, Outlook, WhatsApp Web), right-click, and choose **Clarify this**. A side panel shows the verdict, risk score, heatmap and link X-ray. Right-click a link and choose **Check this link with Clarity** to see where it really goes. It reuses the web app's modules, so it is the same hybrid Firebase AI Logic code. The Prompt API has been stable in Chrome extensions since Chrome 138, so Gemini Nano can run without any flag.
