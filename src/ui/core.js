@@ -61,3 +61,18 @@ export function countUp(el, to, ms = 900) {
   };
   requestAnimationFrame(tick);
 }
+
+/** Enable Left/Right/Home/End keyboard navigation across buttons in a tablist or radiogroup. */
+export function wireArrowNav(container, selector = "button") {
+  if (!container) return;
+  container.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const items = $$(selector, container);
+    const i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length;
+    items[next].focus();
+    items[next].click();
+  });
+}

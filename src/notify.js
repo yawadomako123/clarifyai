@@ -49,7 +49,8 @@ export async function enableNotifications() {
   const ok = (await Notification.requestPermission()) === "granted";
   if (ok) {
     await registerBackgroundCheck();
-    notify("Reminders are on", "Clarity will remind you the day before and on the day something is due.", "clarity-welcome");
+    await notify("Reminders are on", "Clarity will remind you the day before and on the day something is due.", "clarity-welcome");
+    await checkReminders({ toastToo: false });
   }
   return ok;
 }
@@ -58,9 +59,8 @@ export async function notify(title, body, tag) {
   if (!canNotify() || Notification.permission !== "granted") return false;
   const opts = { body, tag, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: "/?deadlines=1" } };
   const reg = await navigator.serviceWorker?.getRegistration?.();
-  if (reg) await reg.showNotification(title, opts);
-  else new Notification(title, opts);
-  return true;
+  if (reg) { await reg.showNotification(title, opts); return true; }
+  try { new Notification(title, opts); return true; } catch { return false; }
 }
 
 /** Periodic Background Sync: lets an installed Clarity check deadlines even when closed. */
@@ -95,6 +95,7 @@ export async function addDeadline({ title, task, due }) {
   const id = `${due}:${task}`.slice(0, 200);
   await db().set("deadlines", id, { id, title, task, due, done: false, notified: {}, createdAt: Date.now() });
   changed();
+  if (canNotify() && Notification.permission === "granted") checkReminders({ toastToo: false });
   return id;
 }
 export async function setDone(id, done = true) {

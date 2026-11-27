@@ -12,7 +12,7 @@ body.ext .gauge .num { font-size: 20px; }
 body.ext .verdict .v-label { font-size: 17px; }
 body.ext .xr-message { max-height: 200px; font-size: 13.5px; }
 .ext-foot { text-align: center; font-size: 12.5px; }
-.ext-foot a { display: inline-flex; align-items: center; gap: 6px; color: hsl(var(--primary)); text-decoration: none; }
+.ext-foot a { display: inline-flex; align-items: center; gap: 6px; color: hsl(var(--primary-text)); text-decoration: none; }
 
 .shield-card .ls-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .shield-card .ls-stats > div { background: hsl(var(--muted) / .6); border: 1px solid hsl(var(--border)); border-radius: 12px; padding: 10px 12px; display: grid; }

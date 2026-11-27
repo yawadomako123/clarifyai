@@ -1,5 +1,5 @@
 // Settings: appearance, language, on-device AI, notifications, offline data, privacy.
-import { $, $$, esc, icon, store, setTheme, themePref } from "../ui/core.js";
+import { $, $$, esc, icon, store, setTheme, themePref, wireArrowNav } from "../ui/core.js";
 import { showOnboarding } from "../ui/onboarding.js";
 import { app, LANGS, guessLang } from "../state.js";
 import * as N from "../notify.js";
@@ -26,9 +26,9 @@ export function renderSettings(root, { enableDevice }) {
     <section class="card card-pad reveal" style="--i:3">
       <div class="card-head"><span class="icon-tile">${icon("languages")}</span><h2>Language</h2></div>
       <div class="setting"><div><div class="s-t">Explain messages in</div><div class="s-d">Verdicts and explanations come back in this language.</div></div>
-        <select class="select" id="setReader" style="max-width:200px">${Object.keys(LANGS).map((l) => `<option ${l === (store.get("clarity-reader-lang") || guessLang()) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <select class="select" id="setReader" aria-label="Explain messages in" style="max-width:200px">${Object.keys(LANGS).map((l) => `<option ${l === (store.get("clarity-reader-lang") || guessLang()) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="setting"><div><div class="s-t">Translate into</div><div class="s-d">Default language on the Translator.</div></div>
-        <select class="select" id="setTarget" style="max-width:200px">${Object.keys(LANGS).map((l) => `<option ${l === (store.get("clarity-tr-target") || "Spanish") ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <select class="select" id="setTarget" aria-label="Translate into" style="max-width:200px">${Object.keys(LANGS).map((l) => `<option ${l === (store.get("clarity-tr-target") || "Spanish") ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     </section>
 
     <section class="card card-pad reveal" style="--i:4">
@@ -76,6 +76,7 @@ export function renderSettings(root, { enableDevice }) {
     setTheme(b.dataset.themeSet);
     $$("[data-theme-set]", root).forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.setAttribute("aria-selected", String(on)); });
   }));
+  wireArrowNav($("#setTheme", root), "[data-theme-set]");
   $("#setReader").onchange = (e) => { store.set("clarity-reader-lang", e.target.value); N.toast(`Explanations will come back in ${e.target.value}.`, { type: "success" }); };
   $("#setTarget").onchange = (e) => {
     store.set("clarity-tr-target", e.target.value);

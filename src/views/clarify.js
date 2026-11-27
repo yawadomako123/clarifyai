@@ -1,5 +1,5 @@
 // The Clarify page: paste/snap/share a message → X-ray, Shield, verdict, actions.
-import { $, $$, esc, icon, skeleton, countUp, moveIndicator } from "../ui/core.js";
+import { $, $$, esc, icon, skeleton, countUp, moveIndicator, wireArrowNav } from "../ui/core.js";
 import { loadImage, askCloudConsent } from "../ui/image.js";
 import { speak } from "../ui/speech.js";
 import { app, LANGS, guessLang, whenOnline } from "../state.js";
@@ -52,7 +52,7 @@ export function renderClarify(root) {
         <textarea id="input" placeholder="Paste a text, email, letter or bill here. You can also paste a screenshot."></textarea>
         <div id="attach"></div>
         <div class="composer-bar">
-          <label class="btn btn-ghost btn-sm" for="file" title="Add a photo or screenshot">${icon("camera")}<span>Photo</span></label>
+          <button id="fileBtn" class="btn btn-ghost btn-sm" type="button" title="Add a photo or screenshot">${icon("camera")}<span>Photo</span></button>
           <input id="file" type="file" accept="image/*" capture="environment" hidden />
           <span class="grow"></span>
           <span class="muted" style="font-size:12px" id="charCount"></span>
@@ -79,28 +79,29 @@ export function renderClarify(root) {
       <div class="card-head">
         <div class="tabs" role="tablist" id="workTabs">
           <span class="indicator"></span>
-          <button role="tab" data-tab="steps" aria-selected="true">${icon("list")}Next steps</button>
-          <button role="tab" data-tab="reply" aria-selected="false">${icon("send")}Reply</button>
-          <button role="tab" data-tab="translate" aria-selected="false">${icon("languages")}Translate</button>
-          <button role="tab" data-tab="ask" aria-selected="false">${icon("chat")}Ask</button>
+          <button role="tab" type="button" data-tab="steps" aria-selected="true" aria-controls="panel-steps">${icon("list")}Next steps</button>
+          <button role="tab" type="button" data-tab="reply" aria-selected="false" aria-controls="panel-reply">${icon("send")}Reply</button>
+          <button role="tab" type="button" data-tab="translate" aria-selected="false" aria-controls="panel-translate">${icon("languages")}Translate</button>
+          <button role="tab" type="button" data-tab="ask" aria-selected="false" aria-controls="panel-ask">${icon("chat")}Ask</button>
         </div>
       </div>
-      <div id="panel-steps" class="panel"></div>
-      <div id="panel-reply" class="panel" hidden>
+      <div id="panel-steps" class="panel" role="tabpanel"></div>
+      <div id="panel-reply" class="panel" role="tabpanel" hidden>
         <div class="row">
+          <label for="intent" class="sr-only">What you want to say</label>
           <input id="intent" class="input" type="text" placeholder="Optional: what do you want to say? For example, say no politely" />
           <button id="replyGo" class="btn btn-primary" type="button">${icon("sparkles")}Draft replies</button>
         </div>
         <div id="replyOut" style="margin-top:16px"></div>
       </div>
-      <div id="panel-translate" class="panel" hidden>
+      <div id="panel-translate" class="panel" role="tabpanel" hidden>
         <div class="row">
           <select id="lang" class="select" aria-label="Translate into">${Object.keys(LANGS).map((l) => `<option ${l === guessLang() ? "selected" : ""}>${l}</option>`).join("")}</select>
           <button id="transGo" class="btn btn-primary" type="button">${icon("languages")}Translate</button>
         </div>
         <div id="transOut" style="margin-top:16px"></div>
       </div>
-      <div id="panel-ask" class="panel" hidden>
+      <div id="panel-ask" class="panel" role="tabpanel" hidden>
         <div id="askThread" class="ask-thread" aria-live="polite"></div>
         <div id="askSuggest" class="samples" style="justify-content:flex-start;margin:0 0 12px"></div>
         <form id="askForm" class="row" autocomplete="off">
@@ -140,6 +141,7 @@ function wireInput(root) {
     input.dispatchEvent(new Event("input"));
     input.focus();
   }));
+  $("#fileBtn", root).onclick = () => $("#file", root).click();
   $("#file", root).onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) useImage(f); };
   input.addEventListener("input", () => {
     updateCount();
@@ -190,11 +192,10 @@ async function clarify() {
     // 1) Image -> text (on-device first; cloud only with consent). QR codes decode locally.
     if (S.image) {
       const { qr } = S.image;
-      let allowCloud = onDevice && (await AI.deviceCanSeeImages());
-      let readText = true;
-      if (!allowCloud) { allowCloud = await askCloudConsent(); readText = allowCloud; }
+      const canSeeOnDevice = onDevice && (await AI.deviceCanSeeImages());
+      const allowCloud = canSeeOnDevice ? false : await askCloudConsent();
       let text = "";
-      if (readText) text = (await AI.readImage(S.image, { allowCloud: allowCloud && !onDevice })).data.text || "";
+      if (canSeeOnDevice || allowCloud) text = (await AI.readImage(S.image, { allowCloud })).data.text || "";
       if (qr) text += `${text ? "\n\n" : ""}[QR code in the image opens: ${qr}]`;
       if (!text && !input.value.trim()) { $("#results").hidden = true; return; }
       input.value = [input.value.trim(), text].filter(Boolean).join("\n\n");
@@ -305,10 +306,14 @@ function renderShield(level) {
       <span class="badge badge-device">${icon("cpu")}On-device</span></div>
     <div class="stat"><span class="n" id="maskN">0</span><span class="muted">personal detail${items.length === 1 ? "" : "s"} masked before any AI saw the text</span></div>
     <p class="muted" style="font-size:12.5px;margin-top:6px">${level === "full" ? "Local rules and a Gemini Nano scan, both on this device." : "Local rules for numbers, contacts, names and addresses. Turn on on-device AI for a deeper scan."}</p>
-    ${items.length ? `<ul class="clean masked">${items.map((i) => `<li><span class="type">${esc(TYPE_LABEL[i.type] || i.type)}</span><span class="secret" tabindex="0" title="Click to reveal">${esc(i.original)}</span><code>${esc(i.placeholder)}</code></li>`).join("")}</ul>` : ""}
+    ${items.length ? `<ul class="clean masked">${items.map((i) => `<li><span class="type">${esc(TYPE_LABEL[i.type] || i.type)}</span><span class="secret" role="button" tabindex="0" aria-pressed="false" title="Click or press Enter to reveal">${esc(i.original)}</span><code>${esc(i.placeholder)}</code></li>`).join("")}</ul>` : ""}
     <details class="disclosure"><summary>See exactly what the AI receives ${icon("chevron-down")}</summary><pre class="payload">${esc(S.masked)}</pre></details>`;
   countUp($("#maskN", card), items.length, 600);
-  $$(".secret", card).forEach((s) => (s.onclick = () => s.classList.toggle("shown")));
+  $$(".secret", card).forEach((s) => {
+    const toggle = () => s.setAttribute("aria-pressed", String(s.classList.toggle("shown")));
+    s.onclick = toggle;
+    s.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  });
 }
 
 // ---------- X-ray ----------
@@ -442,8 +447,10 @@ function list(title, items, ic = "check") {
 
 // ---------- Tabs ----------
 function wireTabs() {
-  $$("#workTabs [data-tab]").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
-  addEventListener("resize", () => moveIndicator($("#workTabs"), $('#workTabs [aria-selected="true"]')));
+  const tabs = $("#workTabs");
+  $$("[data-tab]", tabs).forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
+  wireArrowNav(tabs, "[data-tab]");
+  addEventListener("resize", () => moveIndicator(tabs, $('[aria-selected="true"]', tabs)));
 }
 function selectTab(name) {
   const tabs = $("#workTabs");

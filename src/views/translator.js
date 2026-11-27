@@ -1,5 +1,5 @@
 // Translator page for travellers: type, speak or snap; listen, copy, or show it big.
-import { $, $$, esc, icon, skeleton, store, moveIndicator } from "../ui/core.js";
+import { $, $$, esc, icon, skeleton, store, moveIndicator, wireArrowNav } from "../ui/core.js";
 import { loadImage, askCloudConsent } from "../ui/image.js";
 import { speak, dictate, canDictate } from "../ui/speech.js";
 import { app, LANGS, guessLang, whenOnline } from "../state.js";
@@ -41,7 +41,7 @@ export function renderTranslator(root) {
         <div id="trAttach"></div>
         <div class="tr-bar">
           ${canDictate ? `<button id="trMic" class="btn btn-ghost btn-icon btn-sm" type="button" title="Speak (uses your browser's speech service)" aria-label="Speak">${icon("mic")}</button>` : ""}
-          <label class="btn btn-ghost btn-icon btn-sm" for="trFile" title="Translate a photo of a sign or menu" aria-label="Translate a photo">${icon("camera")}</label>
+          <button id="trFileBtn" class="btn btn-ghost btn-icon btn-sm" type="button" title="Translate a photo of a sign or menu" aria-label="Translate a photo">${icon("camera")}</button>
           <input id="trFile" type="file" accept="image/*" capture="environment" hidden />
           <button id="trClear" class="btn btn-ghost btn-icon btn-sm" type="button" title="Clear" aria-label="Clear">${icon("x")}</button>
           <span class="tr-meta" id="trDetected"></span>
@@ -68,8 +68,8 @@ export function renderTranslator(root) {
   <section class="dl-grid" style="margin-top:16px">
     <div class="card card-pad phrasebook reveal" style="--i:4;grid-column:span 8">
       <div class="card-head"><span class="icon-tile">${icon("globe")}</span><h2>Phrasebook</h2><span class="muted" style="font-size:13px">Tap a phrase to translate it</span></div>
-      <div class="tabs phrase-cats" id="phraseCats" role="tablist"><span class="indicator"></span>
-        ${Object.keys(PHRASES).map((c) => `<button role="tab" data-cat="${esc(c)}" aria-selected="${c === T.cat}">${esc(c)}</button>`).join("")}
+      <div class="tabs phrase-cats" id="phraseCats" role="tablist" aria-label="Phrase categories"><span class="indicator"></span>
+        ${Object.keys(PHRASES).map((c) => `<button role="tab" type="button" data-cat="${esc(c)}" aria-selected="${c === T.cat}">${esc(c)}</button>`).join("")}
       </div>
       <div class="phrases" id="phrases"></div>
     </div>
@@ -127,6 +127,7 @@ function wire() {
     });
   });
 
+  $("#trFileBtn").onclick = () => $("#trFile").click();
   $("#trFile").onchange = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -179,6 +180,7 @@ function wire() {
   };
 
   $$("#phraseCats [data-cat]").forEach((b) => (b.onclick = () => { T.cat = b.dataset.cat; renderPhrases(); }));
+  wireArrowNav($("#phraseCats"), "[data-cat]");
   $("#trClearRecent").onclick = () => { store.set(RECENT_KEY, "[]"); renderRecent(); };
 }
 

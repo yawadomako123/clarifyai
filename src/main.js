@@ -22,6 +22,7 @@ const ROUTES = {
 };
 
 document.querySelector("#app").innerHTML = `
+  <a class="skip-link" href="#main">Skip to content</a>
   <nav class="nav" aria-label="Main">
     <div class="nav-inner">
       <a class="logo" href="#/"><span class="logo-mark">${icon("scan")}</span>Clarity</a>
@@ -47,7 +48,7 @@ document.querySelector("#app").innerHTML = `
   </nav>
   <div class="shell">
     ${isConfigured ? "" : `<div class="alert alert-warning" style="margin-top:20px">${icon("warning")}<span>Firebase isn't configured yet. Copy <code>.env.example</code> to <code>.env</code> and add your project keys (see README).</span></div>`}
-    <main>
+    <main id="main" tabindex="-1">
       <div id="page-clarify"></div>
       <div id="page-translate" hidden></div>
       <div id="page-deadlines" hidden></div>
@@ -104,6 +105,13 @@ const themeMenu = $("#themeMenu");
 function markTheme() { $$("[data-theme-pick]", themeMenu).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.themePick === themePref()))); }
 $$("[data-theme-pick]", themeMenu).forEach((b) => (b.onclick = () => { setTheme(b.dataset.themePick); markTheme(); themeMenu.open = false; }));
 document.addEventListener("click", (e) => { $$("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  $$("details.menu[open]").forEach((d) => {
+    d.open = false;
+    if (d.contains(document.activeElement)) d.querySelector("summary")?.focus();
+  });
+});
 markTheme();
 
 // ---------- On-device AI status ----------

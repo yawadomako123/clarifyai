@@ -24,16 +24,17 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
     .head { background: linear-gradient(135deg, #dc2626, #9f1239); color: #fff; padding: 22px 24px; display: flex; gap: 14px; align-items: center; }
     .head svg { width: 40px; height: 40px; flex: none; }
     .head h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
-    .head small { display: block; opacity: .85; font-size: 12.5px; margin-top: 2px; font-weight: 500; }
+    .head small { display: block; color: #fef2f2; font-size: 12.5px; margin-top: 2px; font-weight: 500; }
     .body { padding: 20px 24px 22px; font-size: 14.5px; line-height: 1.55; }
     .body p { margin: 0 0 12px; }
     .addr { display: grid; gap: 6px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 13.5px; }
     .addr b { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button { font: 600 14px/1 inherit; border-radius: 11px; padding: 12px 16px; cursor: pointer; border: 1px solid transparent; }
+    button:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
     .primary { background: #111; color: #fff; }
-    .ghost { background: transparent; color: #6b7280; border: 0; padding: 8px; font-weight: 500; font-size: 12.5px; text-decoration: underline; }
-    .brand { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #6b7280; }
+    .ghost { background: transparent; color: #4b5563; border: 0; padding: 8px; font-weight: 500; font-size: 12.5px; text-decoration: underline; }
+    .brand { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #4b5563; }
     .banner { margin: 8px 0 12px; border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; border: 1px solid; animation: fade .3s ease-out; }
     .banner svg { width: 22px; height: 22px; flex: none; margin-top: 1px; }
     .banner b { display: block; font-size: 14.5px; margin-bottom: 2px; }
@@ -83,6 +84,24 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
     if (urlRisk.risk === "high") return { title: "This page's address is a fake", real: urlRisk.real, official: null, why: urlRisk.findings[0]?.text };
     return null;
   }
+  function wireOverlay(hostEl, root, returnFocus) {
+    const btns = [...root.querySelectorAll("button")];
+    const close = () => { removeEventListener("keydown", onKey, true); hostEl.remove(); returnFocus?.focus?.(); };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); close(); return; }
+      if (ev.key === "Tab" && btns.length > 1) {
+        const cur = root.activeElement;
+        const idx = btns.indexOf(cur);
+        const next = idx < 0 ? 0 : (idx + (ev.shiftKey ? -1 : 1) + btns.length) % btns.length;
+        ev.preventDefault();
+        btns[next].focus();
+      }
+    };
+    addEventListener("keydown", onKey, true);
+    btns[0]?.focus();
+    return close;
+  }
+
   function blockLogin(t, input) {
     loginWarned = true;
     input?.blur();
@@ -101,12 +120,12 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
           </div>
         </div>
       </div></div>`;
-    root.querySelector('[data-a="leave"]').focus();
-    root.querySelector('[data-a="leave"]').onclick = () => { location.href = t.official ? `https://${t.official}` : "about:blank"; };
+    const close = wireOverlay(hostEl, root, input);
+    root.querySelector('[data-a="leave"]').onclick = () => { close(); location.href = t.official ? `https://${t.official}` : "about:blank"; };
     root.querySelector('[data-a="trust"]').onclick = async () => {
       const { trusted } = await chrome.storage.local.get({ trusted: [] });
       await chrome.storage.local.set({ trusted: [...new Set([...trusted, host])] });
-      hostEl.remove();
+      close();
     };
   }
   function warnBar(r) {
@@ -182,9 +201,9 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
           <div class="row"><button class="primary" data-a="back">Don't open it</button><button class="ghost" data-a="open">Open anyway</button></div>
         </div>
       </div></div>`;
-    root.querySelector('[data-a="back"]').focus();
-    root.querySelector('[data-a="back"]').onclick = () => hostEl.remove();
-    root.querySelector('[data-a="open"]').onclick = () => { hostEl.remove(); window.open(url.href, "_blank", "noopener"); };
+    const close = wireOverlay(hostEl, root, a);
+    root.querySelector('[data-a="back"]').onclick = close;
+    root.querySelector('[data-a="open"]').onclick = () => { close(); window.open(url.href, "_blank", "noopener"); };
   }, true);
 
   // ---------- 3. Mail watcher ----------
