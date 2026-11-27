@@ -545,7 +545,8 @@ export function showError(el, e) {
   }
   console.error(e);
   let msg = e?.message || String(e);
-  if (/app.?check/i.test(msg)) msg += " Make sure your App Check debug token is registered in the Firebase console.";
+  // Developers get the debug-token hint; everyone else gets the plain "refresh the page" message.
+  if (/app.?check/i.test(msg) && import.meta.env.DEV) msg += " Make sure your App Check debug token is registered in the Firebase console.";
   el.innerHTML = `<div class="alert alert-danger">${icon("danger")}<span>${esc(msg)}</span></div>`;
   N.toast("Something went wrong. Details are shown on the page.", { type: "error" });
 }

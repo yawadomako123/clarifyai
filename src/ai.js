@@ -5,7 +5,8 @@
 //                                     (they only ever see masked text)
 //  - deep models    ONLY_IN_CLOUD     bigger reasoning, masked text only
 import { getGenerativeModel, InferenceMode, InferenceSource, Schema } from "firebase/ai";
-import { ai } from "./firebase.js";
+import { ai, refreshAppCheck } from "./firebase.js";
+import { withAppCheckRetry } from "./appcheck-retry.js";
 import { ledger } from "./ledger.js";
 
 const CLOUD_QUICK = import.meta.env.VITE_CLOUD_MODEL_QUICK || "gemini-3.5-flash-lite";
@@ -170,7 +171,8 @@ async function run({ label, mode, schema, prompt, image, cloudModel = CLOUD_QUIC
   for (let i = 0; i < attempts.length; i++) {
     try {
       const m = model(label, mode, schema, { image: Boolean(image), cloudModel: attempts[i] });
-      const result = await m.generateContent(parts);
+      // An expired App Check token gets one automatic retry with a fresh token.
+      const result = await withAppCheckRetry(() => m.generateContent(parts), () => refreshAppCheck(true));
       const source =
         mode === InferenceMode.ONLY_IN_CLOUD ? InferenceSource.IN_CLOUD
         : mode === InferenceMode.ONLY_ON_DEVICE ? InferenceSource.ON_DEVICE
