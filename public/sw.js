@@ -2,7 +2,7 @@
 // background deadline reminders. Everything it stores stays on this device.
 importScripts("/idb.js?v=3");
 
-const CACHE = "clarity-v4";
+const CACHE = "clarity-v5";
 const SHELL = ["/", "/index.html", "/favicon.svg", "/icon-192.png", "/idb.js?v=3", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
@@ -41,9 +41,11 @@ self.addEventListener("fetch", (e) => {
 
   if (e.request.mode === "navigate") {
     // Network first for the page, cached copy when offline.
+    // A navigation request can't be re-fetched with options (Chrome throws), which silently fell back to
+    // the cached page. Fetch the page by its address instead, revalidating with the server.
     e.respondWith(
-      fetch(e.request, { cache: "no-cache" })
-        .then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; })
+      fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" })
+        .then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; })
         .catch(() => caches.match("/")),
     );
     return;
