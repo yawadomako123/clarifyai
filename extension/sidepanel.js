@@ -9,6 +9,7 @@ import { xray, xrayNotes } from "../src/xray.js";
 import { highlight } from "../src/highlight.js";
 import { toast } from "../src/notify.js";
 import * as AI from "../src/ai.js";
+import { loadTrust, refreshTrust, cleanDomain } from "../src/trust-loader.js";
 
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme());
@@ -71,6 +72,7 @@ async function clarify(text, { linkOnly = false } = {}) {
   busy = true;
   $("#go").disabled = true;
   $("#go").innerHTML = `${icon("loader", "spin")}Checking`;
+  await Promise.race([loadTrust("trust-index.json"), new Promise((r) => setTimeout(r, 2500))]);
   const xr = xray(text);
   const out = $("#out");
   out.innerHTML = `<article class="card card-pad reveal" id="vCard">${skeleton(3)}</article>${xrayCard(text, xr)}`;
@@ -146,7 +148,8 @@ const store = globalThis.chrome?.storage?.local;
 async function renderShield() {
   const card = $("#shieldCard");
   if (!store) { card.remove(); return; }
-  const { liveShield = true, liveShieldCloud = false, trusted = [], stats } = await store.get(["liveShield", "liveShieldCloud", "trusted", "stats"]);
+  const { liveShield = true, liveShieldCloud = false, trusted = [], stats, myAccounts = [] } = await store.get(["liveShield", "liveShieldCloud", "trusted", "stats", "myAccounts"]);
+  refreshTrust(myAccounts);
   const todayCount = stats && stats.day === new Date().toISOString().slice(0, 10) ? stats.blocked : 0;
   card.innerHTML = `
     <div class="card-head"><span class="icon-tile" style="color:hsl(var(--${liveShield ? "success" : "muted-foreground"}))">${icon("shield-check")}</span>
@@ -164,11 +167,29 @@ async function renderShield() {
     <div class="setting" style="margin-top:6px"><div><div class="s-t" style="font-size:13px">Use the cloud when on-device AI isn't available</div>
       <div class="s-d">Off: pages you browse are checked only on this device. On: email text is masked, then checked by Gemini in the cloud.</div></div>
       <button class="switch" type="button" role="switch" id="lsCloud" aria-checked="${liveShieldCloud}" aria-label="Use the cloud"></button></div>
+    <details class="disclosure"><summary>My banks and accounts (${myAccounts.length}) ${icon("chevron-down")}</summary>
+      <p class="muted" style="font-size:12px;margin:8px 0">Add the real websites of services you use. Any page that uses their name somewhere else is blocked.</p>
+      <div style="display:grid;gap:6px">${myAccounts.map((m) => `<div class="row" style="justify-content:space-between"><span><b>${esc(m.name)}</b> <code>${esc(m.domain)}</code></span><button class="btn btn-ghost btn-xs" type="button" data-unmine="${esc(m.domain)}">Remove</button></div>`).join("")}</div>
+      <form id="mineForm" style="display:grid;gap:6px;margin-top:8px" autocomplete="off">
+        <input class="input" id="mineName" placeholder="Name, e.g. GCB Bank" maxlength="60" required aria-label="Bank or service name" />
+        <input class="input" id="mineSite" placeholder="Real website, e.g. gcbbank.com.gh" maxlength="120" required aria-label="Real website" />
+        <button class="btn btn-primary btn-sm" type="submit">${icon("check")}Add</button>
+      </form></details>
     ${trusted.length ? `<details class="disclosure"><summary>Trusted sites (${trusted.length}) ${icon("chevron-down")}</summary>
       <div style="display:grid;gap:6px;margin-top:8px">${trusted.map((t) => `<div class="row" style="justify-content:space-between"><code>${esc(t)}</code><button class="btn btn-ghost btn-xs" type="button" data-untrust="${esc(t)}">Remove</button></div>`).join("")}</div></details>` : ""}`;
   $("#lsOn").onclick = async () => { await store.set({ liveShield: !liveShield }); toast(liveShield ? "Live Shield is off. Reload open tabs to apply." : "Live Shield is on. Reload open tabs to protect them.", { type: "info" }); renderShield(); };
   $("#lsCloud").onclick = async () => { await store.set({ liveShieldCloud: !liveShieldCloud }); renderShield(); };
+  $("#mineForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $("#mineName").value.trim();
+    const domain = cleanDomain($("#mineSite").value);
+    if (!name || !domain.includes(".")) { toast("Enter a name and a real website address.", { type: "warn" }); return; }
+    await store.set({ myAccounts: [...myAccounts.filter((m) => m.domain !== domain), { name, domain }] });
+    toast(`Protecting ${name} on every page.`, { type: "success" });
+    renderShield();
+  };
+  $$("[data-unmine]").forEach((b) => (b.onclick = async () => { await store.set({ myAccounts: myAccounts.filter((m) => m.domain !== b.dataset.unmine) }); renderShield(); }));
   $$("[data-untrust]").forEach((b) => (b.onclick = async () => { await store.set({ trusted: trusted.filter((t) => t !== b.dataset.untrust) }); renderShield(); }));
 }
-globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => { if (area === "local" && (changes.stats || changes.trusted)) renderShield(); });
+globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => { if (area === "local" && (changes.stats || changes.trusted || changes.myAccounts)) renderShield(); });
 renderShield();

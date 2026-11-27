@@ -10,7 +10,9 @@
     "deploy": "npm test && vite build && firebase deploy --only hosting",
     "test": "node --test \"test/**/*.test.js\"",
     "build-preview": "vite build && vite preview --port 4173 --strictPort",
-    "build:extension": "vite build --config extension/vite.config.js --mode extension && vite build --config extension/vite.content.config.js"
+    "build:extension": "vite build --config extension/vite.config.js --mode extension && vite build --config extension/vite.content.config.js",
+    "trust:build": "node scripts/build-trust-index.mjs",
+    "trust:eval": "node scripts/eval-trust.mjs"
   },
   "devDependencies": {
     "firebase-tools": "^15.37.0",

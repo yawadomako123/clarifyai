@@ -10,6 +10,7 @@ import { renderTranslator, onShowTranslator, onNetworkChange } from "./views/tra
 import { renderDeadlines } from "./views/deadlines.js";
 import { renderSettings, refreshSettings } from "./views/settings.js";
 import { showOnboarding, hasOnboarded } from "./ui/onboarding.js";
+import { loadTrust } from "./trust-loader.js";
 
 applyTheme();
 
@@ -69,6 +70,8 @@ renderDeadlines($("#page-deadlines"));
 const enableDevice = () => $("#devicePill").click();
 renderSettings($("#page-settings"), { enableDevice });
 initSpotlight();
+// The Trust Index (thousands of organisations + popular sites) loads quietly once the page is ready.
+(self.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => loadTrust().then(() => refreshSettings({ enableDevice })));
 
 // ---------- Router ----------
 function route() {

@@ -50,6 +50,32 @@ Clarity doesn't wait for you to paste something. With the extension installed, L
 
 **Try it:** load the extension (below), then open https://clarity-ai-9b04c.web.app/demo/inbox.html and https://clarity-ai-9b04c.web.app/demo/login.html. These demo pages use a fictional bank, so you can see every protection fire safely.
 
+## Trust Index: knowing who's real
+
+Fake pages can copy a brand's look perfectly, but not its web address. Clarity checks what a page or link claims to be against where it really is, using a **Trust Index** built from public data and kept on the device:
+
+| Source | What it provides |
+|---|---|
+| [Wikidata](https://www.wikidata.org) (CC0) | **8,169 organisations** with their official websites: 3,285 banks (commercial, savings, cooperative, credit unions, neobanks, central banks), plus payment and mobile-money services, crypto exchanges, insurers, postal and delivery services, telecoms, marketplaces, social networks, email providers, airlines and utilities. Names come in 12 languages plus each organisation's native name. |
+| [Public Suffix List](https://publicsuffix.org) (MPL 2.0, Mozilla) | Reading addresses correctly: `ibank.gcbbank.com.gh` belongs to `gcbbank.com.gh`, while each `*.github.io` site has its own owner. |
+| [Tranco](https://tranco-list.eu) top 100,000 (Le Pochat et al., NDSS 2019) | The most-visited real websites, used to soften warnings and avoid false alarms. |
+| **My banks and accounts** (your device) | The real websites of the services *you* use, including small local ones no list covers. Any page or link that uses their name elsewhere is flagged. |
+
+It also knows that real banks never ask for a password on **free website builders** (Wix, Weebly, GitHub Pages, Netlify and similar).
+
+**Measured accuracy** (`npm run trust:eval`):
+
+| Check | Result |
+|---|---|
+| Real organisations' own sites not blocked | 99.88% (8,159 of 8,169; 9 of the rest get a dismissible warning) |
+| Fake sign-in pages built from real bank names caught | 91.2% |
+| Fake links built from real bank names caught | 99.4% |
+| False alarms on 50,000 ordinary websites (Tranco ranks 100,001 to 150,000) | 0.02% (9 sites) |
+
+Known limits: banks with very generic names ("Citizens Bank", "Federal Bank") aren't blocked on name alone, to avoid hitting real businesses; add them under My banks and accounts. Public data can be out of date, so a real site on an unexpected address gets a warning rather than a block.
+
+Rebuild the index with `npm run trust:build` (downloads the sources, about 2 minutes).
+
 ## Chrome extension: "Clarify this"
 
 Select text on any page (Gmail, Outlook, WhatsApp Web), right-click, and choose **Clarify this**. A side panel shows the verdict, risk score, heatmap and link X-ray. Right-click a link and choose **Check this link with Clarity** to see where it really goes. It reuses the web app's modules, so it is the same hybrid Firebase AI Logic code. The Prompt API has been stable in Chrome extensions since Chrome 138, so Gemini Nano can run without any flag.

@@ -6,6 +6,7 @@ import { app, LANGS, guessLang, whenOnline } from "../state.js";
 import { Shield } from "../shield.js";
 import { ledger } from "../ledger.js";
 import { xray, xrayNotes } from "../xray.js";
+import { loadTrust } from "../trust-loader.js";
 import { highlight } from "../highlight.js";
 import * as AI from "../ai.js";
 import * as N from "../notify.js";
@@ -201,6 +202,7 @@ async function clarify() {
     }
 
     // 2) Message X-ray: links and hidden tricks, deterministic and instant
+    await Promise.race([loadTrust(), new Promise((r) => setTimeout(r, 2500))]); // the Trust Index, if it's ready in time
     const original = input.value.trim();
     S.xr = xray(original);
     const raw = S.xr.cleaned.trim();

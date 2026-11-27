@@ -51,11 +51,15 @@ async function countThreat(tabId, kind) {
 
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
   if (msg?.target === "offscreen") return; // meant for the engine
-  if (msg?.type === "analyze") {
-    ensureEngine()
-      .then(() => chrome.runtime.sendMessage({ target: "offscreen", type: "analyze", text: msg.text }))
+  // Work for the engine: email verdicts, sign-in page checks, link checks.
+  if (["analyze", "checkPage", "checkLinks"].includes(msg?.type)) {
+    chrome.storage.local.get({ liveShieldCloud: false, myAccounts: [] })
+      .then(async (cfg) => {
+        await ensureEngine();
+        return chrome.runtime.sendMessage({ ...msg, target: "offscreen", allowCloud: cfg.liveShieldCloud, mine: cfg.myAccounts });
+      })
       .then(send)
-      .catch((e) => send({ mode: "xray-only", error: String(e?.message || e) }));
+      .catch((e) => send({ mode: "xray-only", level: "ok", error: String(e?.message || e) }));
     return true;
   }
   if (msg?.type === "threat") { countThreat(sender.tab?.id, msg.kind); return; }

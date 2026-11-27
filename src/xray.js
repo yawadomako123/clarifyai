@@ -54,7 +54,14 @@ export const toUnicodeHost = (host) =>
 
 // ---------- Domain knowledge ----------
 const MULTI_SUFFIX = /^(co|com|org|net|gov|ac|edu|or|ne|go)\.[a-z]{2}$/;
+// The Trust Index (src/trust.js), once loaded: thousands of organisations, popular sites,
+// the Public Suffix List and the person's own accounts. Without it, built-in rules apply.
+let TRUST = null;
+export const useTrust = (t) => { TRUST = t; };
+export const trustLoaded = () => Boolean(TRUST);
+
 export function registrable(host) {
+  if (TRUST) return TRUST.registrable(host);
   const parts = host.toLowerCase().replace(/\.$/, "").split(".");
   if (parts.length <= 2) return parts.join(".");
   const last2 = parts.slice(-2).join(".");
@@ -181,7 +188,15 @@ export function analyzeLink(raw) {
     }
   }
 
-  const knownGood = Object.values(BRANDS).flat().some((d) => real === d);
+  // Organisations from the Trust Index (thousands of banks and services worldwide, plus your own accounts).
+  if (TRUST && !findings.some((f) => f.level === "high")) {
+    const o = TRUST.linkBrand(asciiHost);
+    if (o) add("high", `Pretends to be ${o.name}: the real website is ${real}, not ${o.official}.`);
+    else if (TRUST.isFreeHost(asciiHost) && BAIT_WORDS.some((w) => (asciiHost + url.pathname).toLowerCase().includes(w))) {
+      add("medium", "Hosted on a free website builder. Real banks and services never ask you to sign in or pay on one of these.");
+    }
+  }
+  const knownGood = Object.values(BRANDS).flat().some((d) => real === d) || Boolean(TRUST?.isPopular(real));
   if (RISKY_TLDS.has(tld)) add("medium", `Ends in ".${tld}", an ending scammers use a lot because it's cheap and anonymous.`);
   const hostWords = asciiHost.split(/[.-]/);
   const bait = BAIT_WORDS.filter((w) => hostWords.includes(w));
@@ -278,19 +293,28 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * @returns {{ brand, official, real } | null}
  */
 export function pageClaim(texts, host) {
+  // The Trust Index decides first; the built-in list of famous brands can still turn a warning into a block.
+  const fromIndex = TRUST ? TRUST.checkPage(texts, host) : null;
+  if (fromIndex?.level === "block") return fromIndex;
+  const builtIn = pageClaimBuiltIn(texts, host);
+  if (builtIn) return builtIn;
+  return fromIndex?.level === "warn" ? fromIndex : null;
+}
+
+function pageClaimBuiltIn(texts, host) {
   const hay = " " + texts.filter(Boolean).join(" \n ").toLowerCase() + " ";
   const h = String(host).toLowerCase();
   const real = registrable(h);
   const owns = (domains) => domains.some((d) => real === d || h === d || h.endsWith("." + d));
   const named = (names) => names.some((n) => new RegExp(`(^|[^a-z0-9])${escRe(n)}([^a-z0-9]|$)`).test(hay));
   for (const [display, b] of Object.entries(DEMO_BRANDS)) {
-    if (named(b.names) && !owns(b.official)) return { brand: display, official: b.official[0], real };
+    if (named(b.names) && !owns(b.official)) return { level: "block", brand: display, official: b.official[0], real };
   }
   for (const [key, names] of Object.entries(BRAND_NAMES)) {
     const official = BRANDS[key];
     if (!official || !named(names)) continue;
     if (owns(official)) return null;
-    return { brand: names[0].replace(/\b\w/g, (c) => c.toUpperCase()), official: official[0], real };
+    return { level: "block", brand: brandLabel(key), official: official[0], real };
   }
   return null;
 }

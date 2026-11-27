@@ -4,8 +4,9 @@ import { showOnboarding } from "../ui/onboarding.js";
 import { app, LANGS, guessLang } from "../state.js";
 import * as N from "../notify.js";
 import * as Off from "../offline.js";
+import { myAccounts, saveMyAccounts, trustInfo, cleanDomain } from "../trust-loader.js";
 
-const LOCAL_KEYS = ["clarity-theme", "clarity-reader-lang", "clarity-tr-target", "clarity-tr-source", "clarity-recent-translations", "clarity-onboarded"];
+const LOCAL_KEYS = ["clarity-my-accounts", "clarity-theme", "clarity-reader-lang", "clarity-tr-target", "clarity-tr-source", "clarity-recent-translations", "clarity-onboarded"];
 
 export function renderSettings(root, { enableDevice }) {
   root.innerHTML = `
@@ -46,6 +47,17 @@ export function renderSettings(root, { enableDevice }) {
     </section>
 
     <section class="card card-pad reveal" style="--i:7">
+      <div class="card-head"><span class="icon-tile">${icon("fingerprint")}</span><div><h2>My banks and accounts</h2><p class="muted" style="font-size:12.5px">Add the real websites of services you use. Any page or link that uses their name somewhere else is flagged.</p></div></div>
+      <div id="setMine"></div>
+      <form id="setMineForm" class="row" style="margin-top:10px" autocomplete="off">
+        <input class="input" id="mineName" placeholder="Name, e.g. GCB Bank" maxlength="60" aria-label="Bank or service name" required />
+        <input class="input" id="mineSite" placeholder="Real website, e.g. gcbbank.com.gh" maxlength="120" aria-label="Real website" required />
+        <button class="btn btn-primary btn-sm" type="submit">${icon("check")}Add</button>
+      </form>
+      <p class="muted" id="trustInfo" style="font-size:12px;margin-top:10px"></p>
+    </section>
+
+    <section class="card card-pad reveal" style="--i:8">
       <div class="card-head"><span class="icon-tile">${icon("shield-check")}</span><h2>Privacy and data</h2></div>
       <ul class="clean" style="font-size:14px">
         <li>${icon("lock")}<span>Names, numbers and addresses are masked on this device before any AI sees a message.</span></li>
@@ -73,6 +85,17 @@ export function renderSettings(root, { enableDevice }) {
   };
   $("#setTour").onclick = () => showOnboarding({ device: app.device === "downloadable" ? enableDevice : null });
   $("#setClear").onclick = () => confirmClear();
+  $("#setMineForm").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("#mineName").value.trim();
+    const domain = cleanDomain($("#mineSite").value);
+    if (!name || !domain || !domain.includes(".")) { N.toast("Enter a name and a real website address, like gcbbank.com.gh.", { type: "warn" }); return; }
+    saveMyAccounts([...myAccounts().filter((m) => m.domain !== domain), { name, domain }]);
+    $("#mineName").value = ""; $("#mineSite").value = "";
+    N.toast(`Protecting ${name}: only ${domain} can use its name for sign-in.`, { type: "success" });
+    drawMine();
+  };
+  drawMine();
   refreshSettings({ enableDevice });
 }
 
@@ -100,6 +123,12 @@ export async function refreshSettings({ enableDevice } = {}) {
       </ol></details>` : ""}`;
   $("#setEnable")?.addEventListener("click", () => enableDevice());
 
+  const ti = trustInfo();
+  const tEl = $("#trustInfo");
+  if (tEl) tEl.textContent = ti
+    ? `Clarity also checks against ${ti.orgs.toLocaleString()} banks and services worldwide and the ${ti.popular.toLocaleString()} most-visited websites (updated ${ti.built}), on this device.`
+    : "Loading the list of known banks and services…";
+
   const perm = N.canNotify() ? Notification.permission : "unsupported";
   $("#setNotif").innerHTML = `<div class="setting" style="padding-top:0">
     <div><div class="s-t">Deadline notifications</div><div class="s-d">${perm === "denied" ? "Blocked. Allow them from the address bar." : perm === "unsupported" ? "Not supported here. Reminders show inside Clarity." : "The day before and on the day something is due."}</div></div>
@@ -116,6 +145,17 @@ export async function refreshSettings({ enableDevice } = {}) {
     : `<p class="muted" style="font-size:13.5px">No packs yet. Download one from the Translator to use travel phrases without internet.</p>
        <a class="btn btn-outline btn-sm" href="#/translate" style="margin-top:10px">${icon("languages")}Open the Translator</a>`;
   $$("[data-rm-pack]").forEach((b) => (b.onclick = async () => { await Off.removePack(b.dataset.rmPack); N.toast(`Removed the ${b.dataset.rmPack} pack.`, { type: "info" }); refreshSettings({ enableDevice }); }));
+}
+
+function drawMine() {
+  const list = myAccounts();
+  const box = $("#setMine");
+  if (!box) return;
+  box.innerHTML = list.length
+    ? list.map((m) => `<div class="setting" style="padding:8px 0"><div><div class="s-t">${esc(m.name)}</div><div class="s-d">${esc(m.domain)}</div></div>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm-mine="${esc(m.domain)}" aria-label="Remove ${esc(m.name)}">${icon("trash")}</button></div>`).join("")
+    : `<p class="muted" style="font-size:13.5px">None yet. Add your bank, mobile money or email provider.</p>`;
+  $$("[data-rm-mine]", box).forEach((b) => (b.onclick = () => { saveMyAccounts(myAccounts().filter((m) => m.domain !== b.dataset.rmMine)); drawMine(); }));
 }
 
 function confirmClear() {

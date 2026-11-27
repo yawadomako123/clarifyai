@@ -44,6 +44,12 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
     .safe { background: #f0fdf4; border-color: #86efac; color: #14532d; padding: 8px 12px; font-size: 13px; }
     .pending { background: #f5f5f7; border-color: #e5e7eb; color: #374151; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; animation: pulse 1s infinite alternate; }
+    .warnbar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 2147483647; width: min(640px, calc(100vw - 24px));
+      display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: #fffbeb; color: #78350f; border: 1px solid #fcd34d;
+      box-shadow: 0 20px 50px -20px rgba(0,0,0,.45); font-size: 14px; line-height: 1.45; animation: pop .3s ease-out; }
+    .warnbar svg { width: 22px; height: 22px; flex: none; }
+    .warnbar b { display: block; }
+    .warnbar button { margin-left: auto; background: transparent; border: 0; color: inherit; font-size: 20px; padding: 0 4px; cursor: pointer; }
     @keyframes fade { from { opacity: 0; } }
     @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } }
     @keyframes pulse { to { opacity: .3; } }
@@ -103,23 +109,66 @@ import { xray, analyzeLink, pageClaim, registrable } from "../../src/xray.js";
       hostEl.remove();
     };
   }
+  function warnBar(r) {
+    if (loginWarned) return;
+    loginWarned = true;
+    const { hostEl, root } = mount();
+    root.innerHTML += `<div class="warnbar" role="alert">${ICON.shield}<div><b>Check the address before you sign in</b>
+      This page mentions ${esc(r.brand)}, but you're on <b style="display:inline">${esc(r.real)}</b>. ${esc(r.brand)}'s main site is <b style="display:inline">${esc(r.official)}</b>.</div>
+      <button aria-label="Dismiss">×</button></div>`;
+    root.querySelector("button").onclick = () => hostEl.remove();
+  }
+  async function guardPassword(input) {
+    if (loginWarned) return;
+    const t = loginThreat();
+    if (t) { blockLogin(t, input); return; }
+    // The full Trust Index (thousands of organisations + your own accounts) lives in the extension.
+    const r = await chrome.runtime.sendMessage({ type: "checkPage", texts: identity(), host, url: location.href }).catch(() => null);
+    if (r?.level === "block") {
+      const title = r.reason === "mine" ? `This isn't your ${r.brand} site` : r.reason === "free-host" ? `Fake ${r.brand} page on a free website builder` : r.brand ? `This page is pretending to be ${r.brand}` : "This page's address is a fake";
+      const why = r.reason === "free-host" ? "Real banks and services never ask for your password on a free website builder." : r.why;
+      blockLogin({ title, real: r.real, official: r.official, why }, input);
+    } else if (r?.level === "warn") warnBar(r);
+  }
   document.addEventListener("focusin", (e) => {
     if (loginWarned || !(e.target instanceof HTMLInputElement) || e.target.type !== "password") return;
-    const t = loginThreat();
-    if (t) blockLogin(t, e.target);
+    guardPassword(e.target);
   }, true);
   // A password box that's already focused when the page loads.
-  if (document.activeElement?.type === "password") { const t = loginThreat(); if (t) blockLogin(t, document.activeElement); }
+  if (document.activeElement?.type === "password") guardPassword(document.activeElement);
 
   // ---------- 2. Link guard ----------
+  const risky = new Map(); // href -> { risk, real, why } from the Trust Index
+  const asked = new Set();
+  async function precheckLinks() {
+    const urls = [];
+    for (const a of document.querySelectorAll("a[href]")) {
+      let u;
+      try { u = new URL(a.href, location.href); } catch { continue; }
+      if (!/^https?:$/.test(u.protocol) || u.hostname === host || asked.has(u.href)) continue;
+      asked.add(u.href);
+      urls.push(u.href);
+      if (urls.length >= 150) break;
+    }
+    if (!urls.length) return;
+    const r = await chrome.runtime.sendMessage({ type: "checkLinks", urls }).catch(() => null);
+    for (const [u, v] of Object.entries(r || {})) risky.set(u, v);
+  }
+  let linkTimer;
+  const schedulePrecheck = () => { clearTimeout(linkTimer); linkTimer = setTimeout(precheckLinks, 900); };
+  schedulePrecheck();
+  new MutationObserver(schedulePrecheck).observe(document.body || document.documentElement, { childList: true, subtree: true });
+
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.("a[href]");
     if (!a || e.defaultPrevented) return;
     let url;
     try { url = new URL(a.href, location.href); } catch { return; }
     if (!/^https?:$/.test(url.protocol) || url.hostname === host) return;
-    const r = analyzeLink(a.getAttribute("href").startsWith("http") ? a.getAttribute("href") : url.href);
-    if (r.risk !== "high") return;
+    const local = analyzeLink(a.getAttribute("href").startsWith("http") ? a.getAttribute("href") : url.href);
+    const known = risky.get(url.href);
+    const r = local.risk === "high" ? local : known?.risk === "high" ? { real: known.real, findings: [{ text: known.why }] } : null;
+    if (!r) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     report("link");
@@ -194,11 +243,13 @@ Links in this email: ${hrefs.join(" ")}` : visible;
     else b.set("pending", `${ICON.check}<div><b>Clarity is checking this email</b><div class="meta">On your device <span class="dot"></span></div></div>`);
 
     const res = await chrome.runtime.sendMessage({ type: "analyze", text: text.slice(0, 4000) }).catch(() => null);
-    let verdict = res?.verdict || (xr.risk === "high" ? "scam" : xr.risk === "medium" ? "caution" : "safe");
-    if (xr.risk === "high" && verdict === "safe") verdict = "caution";
+    const engineHigh = res?.risk === "high";
+    const engineWhy = res?.links?.find((l) => l.risk === "high")?.why;
+    let verdict = res?.verdict || (xr.risk === "high" || engineHigh ? "scam" : xr.risk === "medium" || res?.risk === "medium" ? "caution" : "safe");
+    if ((xr.risk === "high" || engineHigh) && verdict === "safe") verdict = "caution";
     const ai = res?.mode === "ai";
     const where = ai ? (res.source === "on_device" ? "Gemini Nano on your device" : "Gemini in the cloud, masked") : "Link and hidden-character check on your device";
-    const reason = res?.reason || xrLine || (verdict === "safe" ? "No warning signs found." : "Something here looks unusual.");
+    const reason = res?.reason || xrLine || engineWhy || (verdict === "safe" ? "No warning signs found." : "Something here looks unusual.");
     if (verdict === "scam") {
       if (xr.risk !== "high") report("mail");
       b.set("scam", `${ICON.shield}<div><b>Likely a scam${res?.kind ? `: ${esc(res.kind)}` : ""}</b>${esc(reason)}<div class="meta">Don't click links, reply or pay. · ${esc(where)} <button data-a="open">Open in Clarity</button></div></div>`, text);
